@@ -24,22 +24,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup .NET
+      - name: Setup .NET 9 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '9.0.x'
           cache: true
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-
       - name: Install Windows App SDK workload
-        run: dotnet workload install wasm-tools --skip-manifest-update || true
+        run: dotnet workload install windows-app-sdk --skip-manifest-update || true
 
-      - name: Install Windows App SDK 1.6+ (for WinUI 3)
-        uses: microsoft/windows-app-sdk-build-action@v1
-        with:
-          version: '1.6'
+      - name: Install Windows App SDK via winget (fallback)
+        run: |
+          winget install --id Microsoft.WindowsAppSDK -e --accept-source-agreements --accept-package-agreements || true
 
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_FILE }}
@@ -63,32 +59,31 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup .NET
+      - name: Setup .NET 9 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '9.0.x'
           cache: true
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+      - name: Install Windows App SDK workload
+        run: dotnet workload install windows-app-sdk --skip-manifest-update || true
 
-      - name: Install Windows App SDK 1.6+ (for WinUI 3)
-        uses: microsoft/windows-app-sdk-build-action@v1
-        with:
-          version: '1.6'
+      - name: Install Windows App SDK via winget (fallback)
+        run: |
+          winget install --id Microsoft.WindowsAppSDK -e --accept-source-agreements --accept-package-agreements || true
 
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_FILE }}
 
-      - name: Build and package
+      - name: Build and package MSIX
         run: |
-          dotnet publish src/CEBEP.URSS.Store.Installer/CEBEP.URSS.Store.Installer.wapproj \
-            --configuration ${{ env.CONFIGURATION }} \
-            --runtime win10-${{ env.PLATFORM }} \
-            --self-contained true \
-            -p:Platform=${{ env.PLATFORM }} \
-            -p:AppxPackageDir="$(System.DefaultWorkingDirectory)/artifacts/" \
-            -p:AppxBundle=Always \
+          dotnet publish src/CEBEP.URSS.Store.Installer/CEBEP.URSS.Store.Installer.wapproj `
+            --configuration ${{ env.CONFIGURATION }} `
+            --runtime win10-${{ env.PLATFORM }} `
+            --self-contained true `
+            -p:Platform=${{ env.PLATFORM }} `
+            -p:AppxPackageDir="$(System.DefaultWorkingDirectory)/artifacts/" `
+            -p:AppxBundle=Always `
             -p:UapAppxPackageBuildMode=SideLoadOnly
 
       - name: Upload MSIX artifact
