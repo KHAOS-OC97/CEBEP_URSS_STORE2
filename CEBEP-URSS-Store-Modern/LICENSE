@@ -1,0 +1,66 @@
+MIT License
+
+Copyright (c) 2024 CEBEP
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## Third-Party Components
+
+This project includes or downloads the following third-party components, each with their own licenses:
+
+### Runtime Components (Downloaded at Runtime)
+- **Direct3D 12 Agility SDK** - Microsoft (MIT)
+- **SDL3** - SDL Team (zlib)
+- **NVIDIA DLSS / Ray Reconstruction / Frame Warp / Neural Rendering** - NVIDIA (Proprietary/Community)
+- **DLSS INT8 Accelerator** - sdli1995 (MIT)
+- **AMD FidelityFX** - AMD (MIT)
+- **Intel XeSS** - Intel (BSD-3-Clause)
+- **NVIDIA Streamline** - NVIDIA (MIT)
+- **MFG-Unlocker** - dashdogy (MIT)
+
+### Essential Tools (Downloaded at Runtime)
+- **RustyFiles** - gelenmedya (MIT)
+- **Bugio** - ptkdaherr (Closed Source)
+- **Argus** - Ray-lea (AGPL-3.0)
+- **Pilune** - JunnDung (GPL-3.0)
+- **Topgrade** - topgrade-rs (GPL-3.0)
+- **Window Switcher** - sigoden (MIT)
+
+### Build Dependencies (NuGet)
+- **CommunityToolkit.Mvvm** - Microsoft (MIT)
+- **CommunityToolkit.WinUI** - Microsoft (MIT)
+- **Microsoft.Extensions.* - Microsoft (MIT/Apache-2.0)
+- **Microsoft.WindowsAppSDK** - Microsoft (MIT)
+- **WinUIEx** - Martin Rehfeld (MIT)
+- **Newtonsoft.Json** - James Newton-King (MIT)
+- **SharpCompress** - Adam Hathcock (MIT)
+- **BouncyCastle.Cryptography** - Bouncy Castle (MIT)
+
+### Adapted Code
+- **Faxina CEBEP (Debloat)** - Adapted from [Win11Debloat](https://github.com/Raphire/Win11Debloat) by Raphire (MIT License)
+
+---
+
+## Attribution
+
+The CEBEP | URSS Store is not affiliated with, endorsed by, or sponsored by NVIDIA, AMD, Intel, Microsoft, or any other hardware/software vendor mentioned.
+
+All trademarks are property of their respective owners.

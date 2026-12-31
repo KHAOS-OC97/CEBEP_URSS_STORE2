@@ -1,0 +1,173 @@
+using System;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using CEBEP.URSS.Store.Core.Models;
+using CEBEP.URSS.Store.UI.Services;
+
+namespace CEBEP.URSS.Store.UI.ViewModels;
+
+public partial class MainViewModel : ObservableObject
+{
+    private readonly ILogger<MainViewModel> _logger;
+    private readonly INavigationService _navigationService;
+    private readonly IThemeService _themeService;
+    private readonly ILocalizationService _localizationService;
+    private readonly IDialogService _dialogService;
+    private readonly ISettingsService _settingsService;
+    private readonly IHardwareDetectionService _hardwareService;
+
+    [ObservableProperty]
+    private string _currentPage = "home";
+
+    [ObservableProperty]
+    private ObservableCollection<NavigationItem> _navigationItems = new();
+
+    [ObservableProperty]
+    private bool _isSidebarCollapsed = false;
+
+    [ObservableProperty]
+    private string _searchQuery = "";
+
+    [ObservableProperty]
+    private object? _currentViewModel;
+
+    public MainViewModel(
+        ILogger<MainViewModel> logger,
+        INavigationService navigationService,
+        IThemeService themeService,
+        ILocalizationService localizationService,
+        IDialogService dialogService,
+        ISettingsService settingsService,
+        IHardwareDetectionService hardwareService)
+    {
+        _logger = logger;
+        _navigationService = navigationService;
+        _themeService = themeService;
+        _localizationService = localizationService;
+        _dialogService = dialogService;
+        _settingsService = settingsService;
+        _hardwareService = hardwareService;
+
+        _navigationService.Navigated += OnNavigated;
+
+        InitializeNavigationItems();
+        _navigationService.NavigateTo("home");
+    }
+
+    private void InitializeNavigationItems()
+    {
+        NavigationItems = new ObservableCollection<NavigationItem>
+        {
+            new("home", "Início", "\uE80F", 0),           // Home
+            new("runtimes", "Runtimes", "\uE896", 1),     // Download
+            new("essentials", "Essenciais", "\uE71D", 2), // Apps
+            new("cleanup", "Limpeza", "\uE74D", 3),       // Delete
+            new("optimize", "Otimização", "\uE713", 4),   // Settings
+            new("monitor", "Monitor", "\uE9D9", 5),       // Monitor
+            new("games", "Jogos", "\uE7FC", 6),           // Game
+            new("tools", "Ferramentas", "\uE90F", 7)      // Tools
+        };
+    }
+
+    private void OnNavigated(string pageKey)
+    {
+        CurrentPage = pageKey;
+        CurrentViewModel = CreateViewModel(pageKey);
+
+        // Atualizar item selecionado
+        foreach (var item in NavigationItems)
+        {
+            item.IsSelected = item.Key == pageKey;
+        }
+    }
+
+    private object? CreateViewModel(string pageKey)
+    {
+        return pageKey switch
+        {
+            "home" => App.Services?.GetService<HomeViewModel>(),
+            "runtimes" => App.Services?.GetService<RuntimesViewModel>(),
+            "essentials" => App.Services?.GetService<EssentialsViewModel>(),
+            "cleanup" => App.Services?.GetService<CleanupViewModel>(),
+            "optimize" => App.Services?.GetService<OptimizeViewModel>(),
+            "monitor" => App.Services?.GetService<MonitorViewModel>(),
+            "games" => App.Services?.GetService<GamesViewModel>(),
+            "tools" => App.Services?.GetService<ToolsViewModel>(),
+            _ => null
+        };
+    }
+
+    [RelayCommand]
+    private void Navigate(string pageKey)
+    {
+        _navigationService.NavigateTo(pageKey);
+    }
+
+    [RelayCommand]
+    private void ToggleSidebar()
+    {
+        IsSidebarCollapsed = !IsSidebarCollapsed;
+    }
+
+    [RelayCommand]
+    private async Task ChangeTheme()
+    {
+        var themes = Enum.GetValues<ThemeName>();
+        var currentIndex = Array.IndexOf(themes, _themeService.CurrentTheme);
+        var nextIndex = (currentIndex + 1) % themes.Length;
+        _themeService.SetTheme(themes[nextIndex]);
+    }
+
+    [RelayCommand]
+    private async Task ChangeLanguage()
+    {
+        var languages = Enum.GetValues<SupportedLanguage>();
+        var currentIndex = Array.IndexOf(languages, _localizationService.CurrentLanguage);
+        var nextIndex = (currentIndex + 1) % languages.Length;
+        _localizationService.SetLanguage(languages[nextIndex]);
+    }
+
+    partial void OnSearchQueryChanged(string value)
+    {
+        // Implementar busca
+        if (!string.IsNullOrWhiteSpace(value) && value.Length >= 2)
+        {
+            PerformSearch(value);
+        }
+        else if (string.IsNullOrWhiteSpace(value))
+        {
+            _navigationService.NavigateTo(CurrentPage);
+        }
+    }
+
+    private void PerformSearch(string query)
+    {
+        // Lógica de busca - navegar para resultados
+        _logger.LogInformation("Search: {Query}", query);
+    }
+
+    public string Tr(string key) => _localizationService.Translate(key);
+}
+
+public partial class NavigationItem : ObservableObject
+{
+    public NavigationItem(string key, string label, string icon, int order)
+    {
+        Key = key;
+        Label = label;
+        Icon = icon;
+        Order = order;
+    }
+
+    public string Key { get; }
+    public string Label { get; }
+    public string Icon { get; }
+    public int Order { get; }
+
+    [ObservableProperty]
+    private bool _isSelected = false;
+}

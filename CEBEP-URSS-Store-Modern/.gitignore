@@ -1,0 +1,52 @@
+# Build outputs
+bin/
+obj/
+artifacts/
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.appinstaller
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.sln.docstates
+
+# NuGet
+packages/
+*.nupkg
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Test results
+TestResults/
+*.trx
+
+# Local settings
+appsettings.Development.json
+appsettings.Local.json
+
+# Certificates
+*.pfx
+*.cer
+*.p12
+
+# Temporary files
+*.tmp
+*.temp
+temp/

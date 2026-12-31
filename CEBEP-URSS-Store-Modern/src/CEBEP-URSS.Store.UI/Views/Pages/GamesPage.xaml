@@ -1,0 +1,110 @@
+<Page
+    x:Class="CEBEP.URSS.Store.UI.Views.Pages.GamesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:CEBEP.URSS.Store.UI.ViewModels"
+    mc:Ignorable="d">
+
+    <StackPanel Spacing="16">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7FC;" FontSize="28" Foreground="{ThemeResource AppGoldBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Bind ViewModel.Tr('Games'), Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Target folder -->
+        <Border Background="{ThemeResource AppPanelBrush}" CornerRadius="8" Padding="16" Margin="0,0,16,0">
+            <StackPanel Spacing="12">
+                <TextBlock Text="{x:Bind ViewModel.Tr('PickGameFolder'), Mode=OneWay}" FontSize="18" Foreground="{ThemeResource AppTextBrush}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBox Text="{x:Bind ViewModel.TargetPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             PlaceholderText="Caminho da pasta do jogo..."
+                             Padding="12,8"
+                             Background="{ThemeResource AppPanel2Brush}"
+                             Foreground="{ThemeResource AppTextBrush}"
+                             BorderBrush="{ThemeResource AppBorderBrush}" />
+                    <Button Content="{x:Bind ViewModel.Tr('ChooseFolder'), Mode=OneWay}"
+                            Grid.Column="1"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Click="ChooseFolder_Click" />
+                    <Button Content="{x:Bind ViewModel.Tr('RestoreBackups'), Mode=OneWay}"
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.RestoreBackupsCommand, Mode=OneWay}"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Game Mode -->
+        <Border Background="{ThemeResource AppPanelBrush}" CornerRadius="8" Padding="16" Margin="0,0,16,0">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="{x:Bind ViewModel.Tr('GameMode'), Mode=OneWay}"
+                        Command="{x:Bind ViewModel.SetGameModeCommand, Mode=OneWay}"
+                        Style="{StaticResource AccentButtonStyle}" />
+                <Button Content="{x:Bind ViewModel.Tr('UnsetGameMode'), Mode=OneWay}"
+                        Command="{x:Bind ViewModel.UnsetGameModeCommand, Mode=OneWay}"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Packages -->
+        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Packages, Mode=OneWay}">
+            <ItemsRepeater.Layout>
+                <StackLayout Orientation="Horizontal" Spacing="16" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="vm:PackageViewModel">
+                    <Border Width="370"
+                            Background="{ThemeResource AppPanelBrush}"
+                            BorderBrush="{ThemeResource AppAccentBrush}"
+                            BorderThickness="4,0,0,0"
+                            CornerRadius="3,22,3,3"
+                            Padding="18"
+                            Margin="0,0,16,16">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{x:Bind Package.Title, Mode=OneWay}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="{ThemeResource AppTextBrush}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind Package.Tag, Mode=OneWay}"
+                                       FontSize="13"
+                                       Foreground="{ThemeResource AppGoldBrush}" />
+                            <TextBlock Text="{x:Bind Package.Detail, Mode=OneWay}"
+                                       FontSize="13"
+                                       Foreground="{ThemeResource AppMutedBrush}"
+                                       TextWrapping="Wrap" />
+
+                            <Border Background="{x:Bind StateColor, Mode=OneWay}"
+                                    CornerRadius="4"
+                                    Padding="8,2"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,4,0,0"
+                                    Visibility="{x:Bind State, Mode=OneWay, Converter={StaticResource StateToVisibilityConverter}}">
+                                <TextBlock Text="{x:Bind StateText, Mode=OneWay}"
+                                           FontSize="12"
+                                           FontWeight="Bold"
+                                           Foreground="White" />
+                            </Border>
+
+                            <Button Content="{x:Bind ViewModel.Tr('InstallOrRepair'), Mode=OneWay}"
+                                    Command="{x:Bind InstallCommand, Mode=OneWay}"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    IsEnabled="{x:Bind IsInstalling, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+
+        <!-- Progress -->
+        <Border Background="{ThemeResource AppPanelBrush}" CornerRadius="8" Padding="16" Margin="0,0,16,0" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" FontSize="14" Foreground="{ThemeResource AppTextBrush}" />
+                <ProgressBar Height="6" Value="{x:Bind ViewModel.ProgressValue, Mode=OneWay}" Foreground="{ThemeResource AppGoldBrush}" Background="{ThemeResource AppPanel2Brush}" BorderThickness="0" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Page>
