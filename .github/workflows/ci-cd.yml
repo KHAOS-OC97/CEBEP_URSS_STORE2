@@ -33,6 +33,14 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
+      - name: Install Windows App SDK workload
+        run: dotnet workload install wasm-tools --skip-manifest-update || true
+
+      - name: Install Windows App SDK 1.6+ (for WinUI 3)
+        uses: microsoft/windows-app-sdk-build-action@v1
+        with:
+          version: '1.6'
+
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_FILE }}
 
@@ -47,7 +55,7 @@ jobs:
     needs: build
     runs-on: windows-latest
     timeout-minutes: 30
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
 
     steps:
       - name: Checkout repository
@@ -64,6 +72,11 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
+      - name: Install Windows App SDK 1.6+ (for WinUI 3)
+        uses: microsoft/windows-app-sdk-build-action@v1
+        with:
+          version: '1.6'
+
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_FILE }}
 
@@ -76,13 +89,13 @@ jobs:
             -p:Platform=${{ env.PLATFORM }} \
             -p:AppxPackageDir="$(System.DefaultWorkingDirectory)/artifacts/" \
             -p:AppxBundle=Always \
-            -p:UapAppxPackageBuildMode=StoreUpload
+            -p:UapAppxPackageBuildMode=SideLoadOnly
 
       - name: Upload MSIX artifact
         uses: actions/upload-artifact@v4
         with:
           name: CEBEP-URSS-Store-MSIX-${{ env.PLATFORM }}
-          path: artifacts/*.msix
+          path: artifacts/*.msix*
           retention-days: 30
 
       - name: Upload AppInstaller artifact
@@ -111,7 +124,7 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           files: |
-            artifacts/CEBEP-URSS-Store-MSIX-x64/*.msix
+            artifacts/CEBEP-URSS-Store-MSIX-x64/*.msix*
             artifacts/CEBEP-URSS-Store-AppInstaller-x64/*.appinstaller
           generate_release_notes: true
           draft: false
