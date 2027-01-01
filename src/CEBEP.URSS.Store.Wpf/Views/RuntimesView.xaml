@@ -130,13 +130,13 @@
         <ItemsControl ItemsSource="{Binding Packages}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <StackPanel.Resources>
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
                         </StackPanel.Resources>
-                    </StackPanel>
+                    </WrapPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
