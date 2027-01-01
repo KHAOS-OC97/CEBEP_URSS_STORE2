@@ -135,7 +135,7 @@ public sealed class MonitorService : IMonitorService
             try
             {
                 var systemDrive = Path.GetPathRoot(Environment.SystemDirectory);
-                var drive = DriveInfo.GetDrives().FirstOrDefault(d =>
+                var drive = System.IO.DriveInfo.GetDrives().FirstOrDefault(d =>
                     d.Name.Equals(systemDrive, StringComparison.OrdinalIgnoreCase));
                 if (drive is { IsReady: true, TotalSize: > 0 })
                 {
@@ -399,7 +399,6 @@ public sealed class MonitorService : IMonitorService
         var started = Stopwatch.GetTimestamp();
         await Task.Delay(350).ConfigureAwait(false);
         var second = await Task.Run(CaptureCpuSnapshot).ConfigureAwait(false);
-        var elapsedMs = Math.Max(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         var elapsedMs = Math.Max(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
 
         var result = new List<ProcessInfo>(second.Count);
