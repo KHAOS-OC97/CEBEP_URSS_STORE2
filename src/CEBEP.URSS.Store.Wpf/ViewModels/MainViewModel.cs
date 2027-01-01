@@ -123,7 +123,7 @@ public partial class MainViewModel : ObservableObject
         if (_pageViewModels.TryGetValue(pageKey, out var cached))
             return cached;
 
-        var viewModel = pageKey switch
+        object? viewModel = pageKey switch
         {
             "home" => App.Services?.GetService<HomeViewModel>(),
             "runtimes" => App.Services?.GetService<RuntimesViewModel>(),
