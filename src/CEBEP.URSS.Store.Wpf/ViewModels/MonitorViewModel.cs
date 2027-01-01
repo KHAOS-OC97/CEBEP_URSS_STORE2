@@ -21,6 +21,7 @@ public partial class MonitorViewModel : ObservableObject
     private readonly IMonitorService _monitorService;
     private readonly IDialogService _dialogService;
     private Window? _hudWindow;
+    private bool _startedMonitoringForHud;
 
     [ObservableProperty]
     private double _cpuUsage = 0;
@@ -185,13 +186,19 @@ public partial class MonitorViewModel : ObservableObject
         {
             _hudWindow = null;
             IsHudVisible = false;
+            if (_startedMonitoringForHud)
+            {
+                _startedMonitoringForHud = false;
+                StopMonitoringCommand.Execute(null);
+            }
             StatusText = "HUD desativado";
         };
 
+        _startedMonitoringForHud = !IsMonitoring;
         _hudWindow.Show();
         IsHudVisible = true;
         StatusText = "HUD ativado";
-        if (!IsMonitoring)
+        if (_startedMonitoringForHud)
             StartMonitoringCommand.Execute(null);
     }
 
