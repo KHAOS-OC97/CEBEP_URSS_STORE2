@@ -198,8 +198,9 @@ public sealed class MonitorService : IMonitorService
                 foreach (ManagementObject obj in searcher.Get())
                 {
                     var name = obj["Name"]?.ToString() ?? "GPU";
-                    var memory = Convert.ToInt64(obj["AdapterRAM"] ?? 0);
-                    return new GpuMetrics(0, 0, 0, (int)Math.Min(int.MaxValue, memory), name);
+                    var memoryBytes = Convert.ToInt64(obj["AdapterRAM"] ?? 0);
+                    var memoryMiB = memoryBytes / (1024L * 1024L);
+                    return new GpuMetrics(0, 0, 0, (int)Math.Min(int.MaxValue, memoryMiB), name);
                 }
             }
             catch (Exception ex) { _logger.LogDebug(ex, "GPU WMI fallback unavailable"); }
@@ -394,10 +395,11 @@ public sealed class MonitorService : IMonitorService
     {
         // Amostra TotalProcessorTime duas vezes em vez de consultar GetOwner via WMI
         // para cada processo (o antigo N+1 tornava a abertura do Monitor muito lenta).
-        var started = Stopwatch.GetTimestamp();
         var first = await Task.Run(CaptureCpuSnapshot).ConfigureAwait(false);
+        var started = Stopwatch.GetTimestamp();
         await Task.Delay(350).ConfigureAwait(false);
         var second = await Task.Run(CaptureCpuSnapshot).ConfigureAwait(false);
+        var elapsedMs = Math.Max(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         var elapsedMs = Math.Max(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
 
         var result = new List<ProcessInfo>(second.Count);
