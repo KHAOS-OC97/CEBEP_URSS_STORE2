@@ -2,7 +2,7 @@ name: CI - Build Windows App
 
 on:
   push:
-    branches: [main, develop, 'fix/**']
+    branches: [main, develop, 'fix/**', 'feat/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,7 +19,7 @@ env:
 jobs:
   build:
     name: Restore, build and publish WPF
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 40
     steps:
       - name: Checkout repository

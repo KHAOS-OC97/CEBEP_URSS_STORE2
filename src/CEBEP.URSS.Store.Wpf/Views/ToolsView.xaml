@@ -13,29 +13,18 @@
             </Style>
         </StackPanel.Resources>
 
-        <StackPanel Orientation="Horizontal">
-            <StackPanel.Resources>
-                <Style TargetType="TextBlock">
-                    <Setter Property="Margin" Value="12,0,0,0" />
-                </Style>
-                <Style TargetType="TextBlock" x:Key="FirstTextBlock">
-                    <Setter Property="Margin" Value="0" />
-                </Style>
-            </StackPanel.Resources>
-            <TextBlock Text="🔧" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
-            <TextBlock Text="Ferramentas" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
-        </StackPanel>
+        
 
         <ItemsControl ItemsSource="{Binding ToolGroups}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel.Resources>
+                    <WrapPanel>
+                        <WrapPanel.Resources>
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel.Resources>
-                    </StackPanel>
+                        </WrapPanel.Resources>
+                    </WrapPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>

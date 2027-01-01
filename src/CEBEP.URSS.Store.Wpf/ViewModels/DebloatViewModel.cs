@@ -74,7 +74,7 @@ public partial class DebloatViewModel : ObservableObject
     {
         try
         {
-            var items = await _debloatService.GetItemsAsync();
+            var items = await Task.Run(() => _debloatService.GetItemsAsync());
             var grouped = items.GroupBy(i => i.Category).OrderBy(g => g.Key);
 
             Categories.Clear();
@@ -170,7 +170,7 @@ public partial class DebloatViewModel : ObservableObject
 
         try
         {
-            var result = await _debloatService.ApplyAsync(selectedItems, CreateRestorePoint);
+            var result = await Task.Run(() => _debloatService.ApplyAsync(selectedItems, CreateRestorePoint));
 
             StatusText = result.Message;
             await _dialogService.ShowMessageAsync(result.Success ? "Sucesso" : "Aviso", result.Message);
@@ -202,7 +202,7 @@ public partial class DebloatViewModel : ObservableObject
 
         try
         {
-            var result = await _debloatService.UndoLastAsync();
+            var result = await Task.Run(() => _debloatService.UndoLastAsync());
             StatusText = result.Message;
             await _dialogService.ShowMessageAsync(result.Success ? "Sucesso" : "Erro", result.Message);
         }
@@ -224,7 +224,7 @@ public partial class DebloatViewModel : ObservableObject
 
         try
         {
-            var result = await _debloatService.UndoFaxinaAsync();
+            var result = await Task.Run(() => _debloatService.UndoFaxinaAsync());
             StatusText = result.Message;
             await _dialogService.ShowMessageAsync(result.Success ? "Sucesso" : "Erro", result.Message);
         }

@@ -16,18 +16,7 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <StackPanel Orientation="Horizontal">
-            <StackPanel.Resources>
-                <Style TargetType="TextBlock">
-                    <Setter Property="Margin" Value="12,0,0,0" />
-                </Style>
-                <Style TargetType="TextBlock" x:Key="FirstTextBlock">
-                    <Setter Property="Margin" Value="0" />
-                </Style>
-            </StackPanel.Resources>
-            <TextBlock Text="★" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
-            <TextBlock Text="Essenciais" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
-        </StackPanel>
+        
 
         <Button Content="Atualizar"
                 Style="{StaticResource SecondaryButtonStyle}"

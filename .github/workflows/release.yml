@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag já criada no repositório (ex.: v1.0.1)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -17,16 +23,19 @@ env:
   CONFIGURATION: Release
   PLATFORM: x64
   RUNTIME: win-x64
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   release:
     name: Compilar e publicar Windows x64
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 45
 
     steps:
       - name: Baixar código da versão marcada
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Configurar .NET 8
         uses: actions/setup-dotnet@v6
@@ -91,14 +100,35 @@ jobs:
           Get-Item $zip, $exe, "artifacts/SHA256SUMS.txt" | Select-Object Name, Length
 
       - name: Criar Release e anexar downloads
-        uses: softprops/action-gh-release@v3
-        with:
-          name: CEBEP | URSS Store ${{ github.ref_name }}
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') }}
-          files: |
-            artifacts/CEBEP-URSS-Store-win-x64.zip
-            artifacts/CEBEP-URSS-Store-win-x64.exe
-            artifacts/SHA256SUMS.txt
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          $repo = $env:GITHUB_REPOSITORY
+          $assets = @(
+            "artifacts/CEBEP-URSS-Store-win-x64.zip",
+            "artifacts/CEBEP-URSS-Store-win-x64.exe",
+            "artifacts/SHA256SUMS.txt"
+          )
+          foreach ($asset in $assets) {
+            if (-not (Test-Path $asset)) { throw "Asset não encontrado: $asset" }
+          }
+
+          gh release view $tag --repo $repo 2>$null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+          if ($releaseExists) {
+            gh release upload $tag @assets --repo $repo --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao anexar os arquivos à Release existente." }
+          }
+          else {
+            $ghArgs = @("release", "create", $tag) + $assets + @(
+              "--repo", $repo,
+              "--title", "CEBEP | URSS Store $tag",
+              "--generate-notes"
+            )
+            if ($tag -match "-") { $ghArgs += "--prerelease" }
+            else { $ghArgs += "--latest" }
+            gh @ghArgs
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao criar a GitHub Release." }
+          }

@@ -31,16 +31,7 @@ public sealed partial class HomeView : UserControl
 
     private void AnimateHeroEntrance()
     {
-        // Star rotation
-        var starAnim = new DoubleAnimation
-        {
-            From = 0,
-            To = 360,
-            Duration = TimeSpan.FromSeconds(24),
-            RepeatBehavior = RepeatBehavior.Forever,
-        };
-        StarRotate.BeginAnimation(RotateTransform.AngleProperty, starAnim);
-
+        // Evita uma animação infinita que consome recursos mesmo quando a página está ociosa.
         // Hero slide up
         var heroSlide = new DoubleAnimation
         {

@@ -68,13 +68,13 @@
         <ItemsControl ItemsSource="{Binding Categories}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel.Resources>
+                    <WrapPanel>
+                        <WrapPanel.Resources>
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="14,0,0,0" />
                             </Style>
-                        </StackPanel.Resources>
-                    </StackPanel>
+                        </WrapPanel.Resources>
+                    </WrapPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>

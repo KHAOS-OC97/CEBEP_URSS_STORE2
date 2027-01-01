@@ -55,6 +55,7 @@ public partial class RuntimesViewModel : ObservableObject
 
         TargetPath = settingsService.TargetGamePath;
         LoadPackages();
+        _ = RefreshPackageStatesAsync();
     }
 
     private void LoadPackages()
@@ -69,8 +70,8 @@ public partial class RuntimesViewModel : ObservableObject
     partial void OnTargetPathChanged(string value)
     {
         _settingsService.TargetGamePath = value;
-        _settingsService.SaveAsync().ConfigureAwait(false);
-        RefreshPackageStates();
+        _ = Task.Run(() => _settingsService.SaveAsync());
+        _ = RefreshPackageStatesAsync();
     }
 
     partial void OnFilterChanged(string value)
@@ -91,16 +92,43 @@ public partial class RuntimesViewModel : ObservableObject
 
     public void RefreshPackageStates()
     {
-        foreach (var pkg in Packages)
+        _ = RefreshPackageStatesAsync();
+    }
+
+    private async Task RefreshPackageStatesAsync()
+    {
+        var targetPath = TargetPath;
+        if (string.IsNullOrWhiteSpace(targetPath))
         {
-            pkg.UpdateState(TargetPath);
+            foreach (var package in Packages)
+                package.State = PackageState.Absent;
+            return;
         }
 
-        // Verificar perfil
-        var profile = _profileService.GetProfileAsync(TargetPath).GetAwaiter().GetResult();
-        if (profile.Count > 0)
+        try
         {
-            StatusText = $"Perfil desta pasta: {string.Join(", ", profile)}";
+            IsBusy = true;
+            StatusText = "Verificando integridade dos componentes...";
+            var stateTasks = Packages.Select(package => package.UpdateStateAsync(targetPath));
+            var profileTask = _profileService.GetProfileAsync(targetPath);
+            await Task.WhenAll(stateTasks);
+            var profile = await profileTask;
+
+            if (!string.Equals(targetPath, TargetPath, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            StatusText = profile.Count > 0
+                ? $"Perfil desta pasta: {string.Join(", ", profile)}"
+                : "Verificação dos componentes concluída.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to refresh runtime package states");
+            StatusText = $"Não foi possível verificar os componentes: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
@@ -127,16 +155,14 @@ public partial class RuntimesViewModel : ObservableObject
 
         if (!confirm) return;
 
-        IsBusy = true;
+        // InstallPackageAsync gerencia seu próprio IsBusy. Não marcar IsBusy aqui,
+        // senão cada instalação seria ignorada pelo guard da própria ação.
         foreach (var id in profile)
         {
             var pkg = CEBEP.URSS.Store.Core.Models.PackageCatalog.GetById(id);
             if (pkg != null)
-            {
                 await InstallPackageAsync(pkg);
-            }
         }
-        IsBusy = false;
     }
 
     internal async Task InstallPackageAsync(CEBEP.URSS.Store.Core.Models.Package package)
@@ -185,7 +211,7 @@ public partial class RuntimesViewModel : ObservableObject
                     await _profileService.SaveProfileAsync(TargetPath, newProfile);
                 }
 
-                RefreshPackageStates();
+                await RefreshPackageStatesAsync();
             }
             else
             {
@@ -241,9 +267,10 @@ public partial class PackageViewModel : ObservableObject
         _ => "#9DA1A9"
     };
 
-    public void UpdateState(string targetPath)
+    public async Task UpdateStateAsync(string targetPath)
     {
-        State = _installer.GetPackageState(Package, targetPath);
+        // SHA-256 de vários componentes pode fazer I/O pesado em discos lentos.
+        State = await _installer.GetPackageStateAsync(Package, targetPath);
     }
 
     [RelayCommand]

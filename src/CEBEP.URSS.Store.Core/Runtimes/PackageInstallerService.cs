@@ -15,7 +15,7 @@ namespace CEBEP.URSS.Store.Core.Runtimes;
 public interface IPackageInstallerService
 {
     Task<PackageInstallResult> InstallAsync(Package package, string targetPath, IProgress<InstallProgress>? progress = null, CancellationToken cancellationToken = default);
-    PackageState GetPackageState(Package package, string targetPath);
+    Task<PackageState> GetPackageStateAsync(Package package, string targetPath);
 }
 
 public record InstallProgress(
@@ -45,16 +45,16 @@ public sealed class PackageInstallerService : IPackageInstallerService
         Directory.CreateDirectory(_tempRoot);
     }
 
-    public PackageState GetPackageState(Package package, string targetPath)
+    public async Task<PackageState> GetPackageStateAsync(Package package, string targetPath)
     {
         if (string.IsNullOrWhiteSpace(targetPath) || !Directory.Exists(targetPath))
             return PackageState.Absent;
 
-        bool allVerified = true;
+        var allVerified = true;
         foreach (var member in package.Members)
         {
             var filePath = GetPackageFilePath(package, member, targetPath);
-            if (!_fileOps.VerifySha256Async(filePath, member.Sha256).GetAwaiter().GetResult())
+            if (!await _fileOps.VerifySha256Async(filePath, member.Sha256).ConfigureAwait(false))
             {
                 allVerified = false;
                 break;
@@ -63,8 +63,7 @@ public sealed class PackageInstallerService : IPackageInstallerService
 
         if (allVerified) return PackageState.Verified;
 
-        // Verifica se algum arquivo existe
-        bool anyExists = package.Members.Any(m => File.Exists(GetPackageFilePath(package, m, targetPath)));
+        var anyExists = package.Members.Any(m => File.Exists(GetPackageFilePath(package, m, targetPath)));
         return anyExists ? PackageState.Incomplete : PackageState.Absent;
     }
 
@@ -82,15 +81,37 @@ public sealed class PackageInstallerService : IPackageInstallerService
             // Baixar e extrair/validar todos os arquivos
             if (package.Kind == PackageKind.Archive)
             {
-                await DownloadAndExtractArchiveAsync(package, workDir, stagedFiles, progress, cancellationToken);
+                await DownloadAndExtractArchiveAsync(package, workDir, stagedFiles, progress, cancellationToken).ConfigureAwait(false);
             }
             else if (package.Kind == PackageKind.Files)
             {
-                await DownloadFilesAsync(package, workDir, stagedFiles, progress, cancellationToken);
+                await DownloadFilesAsync(package, workDir, stagedFiles, progress, cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 throw new NotSupportedException($"Tipo de pacote não suportado: {package.Kind}");
+            }
+
+            if (string.IsNullOrWhiteSpace(targetPath) || !Directory.Exists(targetPath))
+                throw new DirectoryNotFoundException("Selecione uma pasta de jogo existente antes de instalar runtimes.");
+
+            var targetRoot = Path.GetFullPath(targetPath);
+            var targetPrefix = targetRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+            // Resolver e validar todos os destinos antes de tocar em qualquer arquivo.
+            // Isso bloqueia caminhos absolutos e tentativas de sair da pasta do jogo.
+            for (var index = 0; index < stagedFiles.Count; index++)
+            {
+                var staged = stagedFiles[index];
+                if (string.IsNullOrWhiteSpace(staged.RelativePath) || Path.IsPathRooted(staged.RelativePath))
+                    throw new InvalidOperationException($"Caminho relativo inválido no pacote: {staged.RelativePath}");
+
+                var destination = Path.GetFullPath(Path.Combine(targetRoot, staged.RelativePath));
+                if (!destination.StartsWith(targetPrefix, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"O membro {staged.RelativePath} tenta sair da pasta de jogo selecionada.");
+
+                stagedFiles[index] = staged with { DestinationPath = destination };
             }
 
             // Verificar conflitos antes de copiar
@@ -99,10 +120,8 @@ public sealed class PackageInstallerService : IPackageInstallerService
             {
                 if (File.Exists(staged.DestinationPath))
                 {
-                    if (!_fileOps.VerifySha256Async(staged.DestinationPath, staged.ExpectedSha).GetAwaiter().GetResult())
-                    {
+                    if (!await _fileOps.VerifySha256Async(staged.DestinationPath, staged.ExpectedSha).ConfigureAwait(false))
                         conflicts.Add(staged.RelativePath);
-                    }
                 }
             }
 
@@ -129,7 +148,7 @@ public sealed class PackageInstallerService : IPackageInstallerService
                     staged.ExpectedSha,
                     targetPath,
                     cancellationToken
-                );
+                ).ConfigureAwait(false);
                 installed++;
             }
 
@@ -164,13 +183,13 @@ public sealed class PackageInstallerService : IPackageInstallerService
                 p.PercentComplete,
                 $"Baixando {package.Title}: {p.BytesReceived / 1024.0 / 1024.0:N1} / {p.TotalBytes / 1024.0 / 1024.0:N1} MB"
             ));
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
 
         // Verificar hash do arquivo se fornecido
         if (!string.IsNullOrWhiteSpace(package.ArchiveSha))
         {
             progress?.Report(new InstallProgress("", 0, 0, 100, "Verificando hash do pacote..."));
-            if (!_fileOps.VerifySha256Async(archivePath, package.ArchiveSha).GetAwaiter().GetResult())
+            if (!await _fileOps.VerifySha256Async(archivePath, package.ArchiveSha).ConfigureAwait(false))
                 throw new InvalidOperationException("Hash SHA-256 do pacote não corresponde ao catálogo. Nada foi instalado.");
         }
 
@@ -195,19 +214,19 @@ public sealed class PackageInstallerService : IPackageInstallerService
             using (var sourceStream = entry.Open())
             using (var destStream = File.Create(tempMember))
             {
-                await sourceStream.CopyToAsync(destStream, cancellationToken);
+                await sourceStream.CopyToAsync(destStream, cancellationToken).ConfigureAwait(false);
             }
 
-            if (!_fileOps.VerifySha256Async(tempMember, member.Sha256).GetAwaiter().GetResult())
+            if (!await _fileOps.VerifySha256Async(tempMember, member.Sha256).ConfigureAwait(false))
                 throw new InvalidOperationException($"Falha de integridade SHA-256: {member.Name}. Nenhum arquivo deste pacote foi instalado.");
 
-            var destination = GetPackageFilePath(package, member, ""); // targetPath será adicionado depois
             var relative = string.IsNullOrWhiteSpace(package.Folder) ? member.Name : Path.Combine(package.Folder, member.Name);
+            var destination = relative; // O caminho absoluto final é validado em InstallAsync.
 
             stagedFiles.Add(new StagedFile
             {
                 SourcePath = tempMember,
-                DestinationPath = destination, // Será corrigido no InstallAsync
+                DestinationPath = destination, // Convertido para caminho absoluto e validado em InstallAsync.
                 ExpectedSha = member.Sha256,
                 RelativePath = relative
             });
@@ -230,16 +249,16 @@ public sealed class PackageInstallerService : IPackageInstallerService
                     p.PercentComplete,
                     $"Baixando {member.Name}: {p.BytesReceived / 1024.0 / 1024.0:N1} MB"
                 ));
-            }, cancellationToken);
+            }, cancellationToken).ConfigureAwait(false);
 
-            if (!_fileOps.VerifySha256Async(tempMember, member.Sha256).GetAwaiter().GetResult())
+            if (!await _fileOps.VerifySha256Async(tempMember, member.Sha256).ConfigureAwait(false))
                 throw new InvalidOperationException($"Falha de integridade SHA-256: {member.Name}. Nenhum arquivo deste pacote foi instalado.");
 
             var relative = string.IsNullOrWhiteSpace(package.Folder) ? member.Name : Path.Combine(package.Folder, member.Name);
             stagedFiles.Add(new StagedFile
             {
                 SourcePath = tempMember,
-                DestinationPath = "", // Será corrigido no InstallAsync
+                DestinationPath = relative, // Convertido para caminho absoluto e validado em InstallAsync.
                 ExpectedSha = member.Sha256,
                 RelativePath = relative
             });

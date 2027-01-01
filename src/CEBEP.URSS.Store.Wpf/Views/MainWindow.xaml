@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:CEBEP.URSS.Store.Wpf"
         xmlns:vm="clr-namespace:CEBEP.URSS.Store.Wpf.ViewModels"
         xmlns:views="clr-namespace:CEBEP.URSS.Store.Wpf.Views"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="CEBEP | URSS Store"
         MinWidth="980"
@@ -13,7 +14,17 @@
         Width="1240"
         Height="780"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource AppBackgroundBrush}">
+        Background="{DynamicResource AppBackgroundBrush}"
+        WindowStyle="None"
+        ResizeMode="CanResize">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="38"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="8"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
         <ResourceDictionary>
@@ -74,7 +85,7 @@
 
                         <!-- Navigation -->
                         <StackPanel x:Name="NavPanel">
-                            <ItemsControl ItemsSource="{Binding NavigationItems}">
+                            <ItemsControl ItemsSource="{Binding FilteredNavigationItems}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Content="{Binding}"
@@ -112,13 +123,14 @@
             <!-- Main content -->
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="34" /> <!-- Title bar -->
+                    <RowDefinition Height="38" /> <!-- Custom title bar -->
+                    <RowDefinition Height="Auto" /> <!-- Page heading -->
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" /> <!-- Status bar -->
                 </Grid.RowDefinitions>
 
                 <!-- Custom title bar -->
-                <Grid Grid.Row="0" Background="Transparent" Height="34">
+                <Grid Grid.Row="0" Background="{DynamicResource AppSidebarBrush}" Height="38">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -131,17 +143,17 @@
                                VerticalAlignment="Center" />
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,8,0">
-                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource TitleBarButtonStyle}"
                                 Click="Minimize_Click"
                                 ToolTip="Minimizar">
                             <TextBlock Text="⎯" FontSize="12" />
                         </Button>
-                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource TitleBarButtonStyle}"
                                 Click="Maximize_Click"
                                 ToolTip="Maximizar/Restaurar">
                             <TextBlock Text="☐" FontSize="12" />
                         </Button>
-                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource TitleBarButtonStyle}"
                                 Click="Close_Click"
                                 ToolTip="Fechar">
                             <TextBlock Text="✕" FontSize="12" />
@@ -149,9 +161,44 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- Page content -->
+                <!-- Page heading -->
                 <Border Grid.Row="1"
-                        Margin="24,20,8,8"
+                        Margin="24,12,24,0"
+                        Padding="0,0,0,12"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
+                        BorderThickness="0,0,0,1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentPageTitle}"
+                                       FontSize="25"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource AppTextBrush}" />
+                            <TextBlock Text="{Binding CurrentPageSubtitle}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource AppMutedBrush}"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Tema"
+                                    Command="{Binding ChangeThemeCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="12,6"
+                                    Margin="0,0,8,0" />
+                            <Button Content="Idioma"
+                                    Command="{Binding ChangeLanguageCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="12,6" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Page content -->
+                <Border Grid.Row="2"
+                        Margin="24,16,8,8"
                         RenderTransformOrigin="0.5,0.5">
                     <Border.RenderTransform>
                         <TranslateTransform x:Name="PageSlideTransform" />
@@ -163,7 +210,7 @@
                 </Border>
 
                 <!-- Status bar -->
-                <Border Grid.Row="2" Margin="24,8,24,8" Padding="0,8,0,0">
+                <Border Grid.Row="3" Margin="24,8,24,8" Padding="0,8,0,0">
                     <StackPanel Orientation="Vertical">
                         <TextBlock x:Name="StatusText"
                                    Text="{Binding StatusText, Mode=OneWay}"

@@ -23,6 +23,9 @@ public partial class HomeViewModel : ObservableObject
     private ObservableCollection<GpuInfo> _gpus = new();
 
     [ObservableProperty]
+    private ObservableCollection<HardwareGauge> _gauges = new();
+
+    [ObservableProperty]
     private double _cpuUsage;
 
     [ObservableProperty]
@@ -52,9 +55,11 @@ public partial class HomeViewModel : ObservableObject
 
         try
         {
-            var drivesTask = _hardwareService.GetDrivesAsync();
-            var gpusTask = _hardwareService.GetGpuInventoryAsync();
-            var usageTask = _hardwareService.GetSystemUsageAsync();
+            // HardwareDetectionService usa WMI/DriveInfo síncronos. Execute fora da
+            // Dispatcher thread para a tela não congelar durante a leitura do hardware.
+            var drivesTask = Task.Run(() => _hardwareService.GetDrivesAsync());
+            var gpusTask = Task.Run(() => _hardwareService.GetGpuInventoryAsync());
+            var usageTask = Task.Run(() => _hardwareService.GetSystemUsageAsync());
 
             await Task.WhenAll(drivesTask, gpusTask, usageTask);
 
@@ -73,6 +78,13 @@ public partial class HomeViewModel : ObservableObject
             CpuUsage = usage.cpu;
             MemoryUsage = usage.memory;
             DiskUsage = usage.disk;
+
+            Gauges = new ObservableCollection<HardwareGauge>
+            {
+                new("CPU", usage.cpu),
+                new("Memória", usage.memory),
+                new("Disco", usage.disk)
+            };
         }
         catch (Exception ex)
         {
@@ -123,3 +135,4 @@ public partial class HomeViewModel : ObservableObject
         await LoadDataAsync();
     }
 }
+public sealed record HardwareGauge(string Label, double Value);

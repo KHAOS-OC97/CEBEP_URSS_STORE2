@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Input;
 using Microsoft.Extensions.DependencyInjection;
 using CEBEP.URSS.Store.Wpf.ViewModels;
 using CEBEP.URSS.Store.Wpf.Services;
@@ -57,6 +58,15 @@ public partial class MainWindow : Window
     private void SidebarToggle_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.ToggleSidebarCommand.Execute(null);
+    }
+
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        if (e.ClickCount == 2)
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        else
+            DragMove();
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e)
