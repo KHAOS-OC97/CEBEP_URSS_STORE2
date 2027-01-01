@@ -9,6 +9,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarningsNotAsNullable>CS8618;CS8600;CS8602;CS8604</WarningsNotAsNullable>
+    <WindowsSdkPackageVersion>10.0.22621.3880</WindowsSdkPackageVersion>
   </PropertyGroup>
 
   <ItemGroup>

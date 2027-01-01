@@ -13,7 +13,7 @@
     <Platforms>x64;ARM64</Platforms>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <WindowsSdkPackageVersion>10.0.22621.28</WindowsSdkPackageVersion>
+    <WindowsSdkPackageVersion>10.0.22621.3880</WindowsSdkPackageVersion>
   </PropertyGroup>
 
   <ItemGroup>
