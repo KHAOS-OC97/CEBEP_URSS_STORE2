@@ -110,7 +110,7 @@
                             <TextBlock Text="{Binding Model, Mode=OneWay}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" />
                             <TextBlock Text="{Binding MediaType, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" Margin="0,6,0,0" />
                             <TextBlock Text="{Binding Size, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" />
-                            <TextBlock Text="{Binding HealthPercent, Mode=OneWay, StringFormat='Saúde: {0}%'}" FontSize="13" Foreground="{DynamicResource AppGoldBrush}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding Status, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppGoldBrush}" Margin="0,4,0,0" />
                             <TextBlock Text="{Binding Temperature, Mode=OneWay, StringFormat='Temperatura: {0}°C (0 = indisponível)'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" />
                         </StackPanel>
                     </Border>
