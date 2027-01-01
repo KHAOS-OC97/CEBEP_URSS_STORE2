@@ -41,7 +41,7 @@ function Invoke-Native {
 
 function Get-RemoteTagCommit {
     param([string]$Tag)
-    $lines = & git ls-remote origin "refs/tags/$Tag" "refs/tags/$Tag^{}"
+    $lines = & git -C $Root ls-remote origin "refs/tags/$Tag" "refs/tags/$Tag^{}"
     if ($LASTEXITCODE -ne 0) { throw "Não foi possível consultar a tag remota $Tag." }
     $peeled = $lines | Where-Object { $_ -match "\srefs/tags/$([regex]::Escape($Tag))\^\{\}$" } | Select-Object -First 1
     if ($peeled) { return (($peeled -split "\s+")[0]) }
