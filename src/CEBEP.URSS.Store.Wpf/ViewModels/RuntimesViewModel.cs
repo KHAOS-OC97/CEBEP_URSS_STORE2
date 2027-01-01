@@ -270,7 +270,7 @@ public partial class PackageViewModel : ObservableObject
     public async Task UpdateStateAsync(string targetPath)
     {
         // SHA-256 de vários componentes pode fazer I/O pesado em discos lentos.
-        State = await Task.Run(() => _installer.GetPackageState(Package, targetPath));
+        State = await _installer.GetPackageStateAsync(Package, targetPath);
     }
 
     [RelayCommand]
