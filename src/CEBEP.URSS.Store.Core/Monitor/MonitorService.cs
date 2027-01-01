@@ -394,11 +394,11 @@ public sealed class MonitorService : IMonitorService
     {
         // Amostra TotalProcessorTime duas vezes em vez de consultar GetOwner via WMI
         // para cada processo (o antigo N+1 tornava a abertura do Monitor muito lenta).
-        var first = CaptureCpuSnapshot();
         var started = Stopwatch.GetTimestamp();
+        var first = await Task.Run(CaptureCpuSnapshot).ConfigureAwait(false);
         await Task.Delay(350).ConfigureAwait(false);
+        var second = await Task.Run(CaptureCpuSnapshot).ConfigureAwait(false);
         var elapsedMs = Math.Max(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-        var second = CaptureCpuSnapshot();
 
         var result = new List<ProcessInfo>(second.Count);
         foreach (var entry in second)
