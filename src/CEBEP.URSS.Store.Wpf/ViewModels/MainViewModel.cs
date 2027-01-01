@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -36,6 +37,15 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private object? _currentViewModel;
 
+    [ObservableProperty]
+    private string _statusText = "Pronto.";
+
+    [ObservableProperty]
+    private double _progressValue;
+
+    [ObservableProperty]
+    private bool _isBusy;
+
     public MainViewModel(
         ILogger<MainViewModel> logger,
         INavigationService navigationService,
@@ -69,6 +79,7 @@ public partial class MainViewModel : ObservableObject
             new("monitor", "Monitor", "\uE9D9", 5),
             new("games", "Jogos", "\uE7FC", 6),
             new("tools", "Ferramentas", "\uE90F", 7)
+            new("debloat", "Faxina CEBEP", "★", 8),
         };
     }
 
@@ -91,6 +102,7 @@ public partial class MainViewModel : ObservableObject
             "runtimes" => App.Services?.GetService<RuntimesViewModel>(),
             "essentials" => App.Services?.GetService<EssentialsViewModel>(),
             "cleanup" => App.Services?.GetService<CleanupViewModel>(),
+            "debloat" => App.Services?.GetService<DebloatViewModel>(),
             "optimize" => App.Services?.GetService<OptimizeViewModel>(),
             "monitor" => App.Services?.GetService<MonitorViewModel>(),
             "games" => App.Services?.GetService<GamesViewModel>(),
