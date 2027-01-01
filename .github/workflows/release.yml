@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag já criada no repositório (ex.: v1.0.1)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -17,6 +23,7 @@ env:
   CONFIGURATION: Release
   PLATFORM: x64
   RUNTIME: win-x64
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   release:
@@ -27,6 +34,8 @@ jobs:
     steps:
       - name: Baixar código da versão marcada
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Configurar .NET 8
         uses: actions/setup-dotnet@v6
@@ -95,7 +104,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
+          $tag = "${{ inputs.tag || github.ref_name }}"
           $repo = $env:GITHUB_REPOSITORY
           $assets = @(
             "artifacts/CEBEP-URSS-Store-win-x64.zip",
@@ -113,13 +122,13 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Falha ao anexar os arquivos à Release existente." }
           }
           else {
-            $args = @("release", "create", $tag) + $assets + @(
+            $ghArgs = @("release", "create", $tag) + $assets + @(
               "--repo", $repo,
               "--title", "CEBEP | URSS Store $tag",
               "--generate-notes"
             )
-            if ($tag -match "-") { $args += "--prerelease" }
-            else { $args += "--latest" }
-            gh @args
+            if ($tag -match "-") { $ghArgs += "--prerelease" }
+            else { $ghArgs += "--latest" }
+            gh @ghArgs
             if ($LASTEXITCODE -ne 0) { throw "Falha ao criar a GitHub Release." }
           }
