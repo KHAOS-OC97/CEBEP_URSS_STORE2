@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,9 +22,16 @@ public partial class MainViewModel : ObservableObject
     private readonly ILocalizationService _localizationService;
     private readonly ISettingsService _settingsService;
     private readonly IHardwareDetectionService _hardwareService;
+    private readonly Dictionary<string, object> _pageViewModels = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
     private string _currentPage = "home";
+
+    [ObservableProperty]
+    private string _currentPageTitle = "Início";
+
+    [ObservableProperty]
+    private string _currentPageSubtitle = "Visão geral do sistema e atalhos para as ferramentas CEBEP.";
 
     [ObservableProperty]
     private ObservableCollection<NavigationItem> _navigationItems = new();
@@ -86,17 +94,33 @@ public partial class MainViewModel : ObservableObject
     private void OnNavigated(string pageKey)
     {
         CurrentPage = pageKey;
+        (CurrentPageTitle, CurrentPageSubtitle) = pageKey switch
+        {
+            "home" => ("Início", "Visão geral do sistema e atalhos para as ferramentas CEBEP."),
+            "runtimes" => ("Runtimes", "Instale, repare e gerencie componentes gráficos por jogo."),
+            "essentials" => ("Essenciais", "Componentes e aplicativos importantes para o Windows."),
+            "cleanup" => ("Limpeza", "Libere espaço com uma limpeza controlada e reversível."),
+            "debloat" => ("Faxina CEBEP", "Privacidade, interface e recursos do Windows sob seu controle."),
+            "optimize" => ("Otimização", "Ajustes de sistema, rede, energia e armazenamento."),
+            "monitor" => ("Monitor", "Acompanhe o hardware e os recursos do computador."),
+            "games" => ("Jogos", "Gerencie seus jogos, perfis e componentes."),
+            "tools" => ("Ferramentas", "Utilitários avançados para manutenção do computador."),
+            _ => ("CEBEP", "URSS Store")
+        };
         CurrentViewModel = CreateViewModel(pageKey);
 
         foreach (var item in NavigationItems)
-        {
             item.IsSelected = item.Key == pageKey;
-        }
     }
 
     private object? CreateViewModel(string pageKey)
     {
-        return pageKey switch
+        // Page ViewModels são mantidos vivos para evitar recarregar WMI,
+        // reconstruir coleções e refazer inicializações em cada navegação.
+        if (_pageViewModels.TryGetValue(pageKey, out var cached))
+            return cached;
+
+        var viewModel = pageKey switch
         {
             "home" => App.Services?.GetService<HomeViewModel>(),
             "runtimes" => App.Services?.GetService<RuntimesViewModel>(),
@@ -109,6 +133,11 @@ public partial class MainViewModel : ObservableObject
             "tools" => App.Services?.GetService<ToolsViewModel>(),
             _ => null
         };
+
+        if (viewModel is not null)
+            _pageViewModels[pageKey] = viewModel;
+
+        return viewModel;
     }
 
     [RelayCommand]
@@ -124,7 +153,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ChangeTheme()
+    private void ChangeTheme()
     {
         var themes = Enum.GetValues<ThemeName>();
         var currentIndex = Array.IndexOf(themes, _themeService.CurrentTheme);
@@ -133,7 +162,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ChangeLanguage()
+    private void ChangeLanguage()
     {
         var languages = Enum.GetValues<SupportedLanguage>();
         var currentIndex = Array.IndexOf(languages, _localizationService.CurrentLanguage);
