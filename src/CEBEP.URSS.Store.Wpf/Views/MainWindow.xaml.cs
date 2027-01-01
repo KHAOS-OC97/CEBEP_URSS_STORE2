@@ -4,13 +4,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Microsoft.Extensions.DependencyInjection;
 using CEBEP.URSS.Store.Wpf.ViewModels;
 
 namespace CEBEP.URSS.Store.Wpf.Views;
 
 public partial class MainWindow : Window
 {
-    public MainViewModel ViewModel => (MainViewModel)DataContext;
+    public MainViewModel? ViewModel => DataContext as MainViewModel;
 
     public MainWindow()
     {
@@ -18,6 +19,8 @@ public partial class MainWindow : Window
         DataContext = App.Services?.GetService<MainViewModel>();
 
         Loaded += MainWindow_Loaded;
+        if (ViewModel is null)
+            throw new InvalidOperationException("MainViewModel não foi registrado no contêiner de serviços.");
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
     }
 
@@ -33,9 +36,11 @@ public partial class MainWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.StatusText))
+        if (e.PropertyName == nameof(MainViewModel.IsSidebarCollapsed))
         {
-            // Status text updated
+            var collapsed = ViewModel?.IsSidebarCollapsed == true;
+            SidebarColumn.Width = new GridLength(collapsed ? 68 : 196);
+            SearchBox.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 
@@ -44,13 +49,13 @@ public partial class MainWindow : Window
     {
         if (sender is Button btn && btn.Tag is string pageKey)
         {
-            ViewModel.NavigateCommand.Execute(pageKey);
+            ViewModel?.NavigateCommand.Execute(pageKey);
         }
     }
 
     private void SidebarToggle_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel.ToggleSidebarCommand.Execute(null);
+        ViewModel?.ToggleSidebarCommand.Execute(null);
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e)
