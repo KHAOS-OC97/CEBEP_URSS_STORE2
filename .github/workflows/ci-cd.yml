@@ -23,10 +23,10 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET 8 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
@@ -56,7 +56,7 @@ jobs:
           Get-Item $exe | Select-Object FullName, Length
 
       - name: Upload Windows x64 application
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: CEBEP-URSS-Store-win-x64
           path: artifacts/CEBEP-URSS-Store-win-x64/**
