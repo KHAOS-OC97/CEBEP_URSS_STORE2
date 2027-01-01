@@ -57,9 +57,9 @@ public sealed class DialogService : IDialogService
         return result;
     }
 
-    public async Task ShowMessageAsync(string title, string message, string closeText = "OK")
+    public Task ShowMessageAsync(string title, string message, string closeText = "OK")
     {
-        if (_owner == null) return;
+        if (_owner == null) return Task.CompletedTask;
 
         var dialog = new Window
         {
@@ -85,7 +85,8 @@ public sealed class DialogService : IDialogService
 
         dialog.Content = contentPanel;
 
-        await Task.Run(() => dialog.ShowDialog());
+        dialog.ShowDialog();
+        return Task.CompletedTask;
     }
 
     public async Task<string?> ShowInputAsync(string title, string message, string placeholder = "", string confirmText = "OK", string cancelText = "Cancelar")
@@ -102,7 +103,7 @@ public sealed class DialogService : IDialogService
             WindowStyle = WindowStyle.ToolWindow
         };
 
-        var inputBox = new TextBox { PlaceholderText = placeholder, Margin = new Thickness(20, 10, 20, 0), MinWidth = 300 };
+        var inputBox = new TextBox { ToolTip = placeholder, Margin = new Thickness(20, 10, 20, 0), MinWidth = 300 };
 
         var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
         var okBtn = new Button { Content = "OK", Padding = new Thickness(20, 5), Margin = new Thickness(0, 0, 10, 0), MinWidth = 80 };
