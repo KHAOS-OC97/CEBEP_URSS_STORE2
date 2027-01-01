@@ -107,9 +107,20 @@ public partial class GamesViewModel : ObservableObject
 
         try
         {
-            // Implementar restauração
-            StatusText = "Backups restaurados";
-            await _dialogService.ShowMessageAsync("Sucesso", "Arquivos originais restaurados");
+            var backupRoot = System.IO.Path.Combine(TargetPath, ".cebep-backups");
+            if (!System.IO.Directory.Exists(backupRoot))
+            {
+                StatusText = "Nenhum backup local foi encontrado para esta pasta.";
+                await _dialogService.ShowMessageAsync("Backups não encontrados",
+                    $"Não existe a pasta de backup esperada:{System.Environment.NewLine}{backupRoot}");
+                return;
+            }
+
+            // O formato de backup do instalador ainda não possui uma rotina de restauração
+            // versionada. Não afirmar sucesso nem sobrescrever arquivos automaticamente.
+            StatusText = "Backup localizado; restauração segura ainda não está disponível.";
+            await _dialogService.ShowMessageAsync("Restauração indisponível",
+                "O backup foi localizado, mas esta versão ainda não possui um restaurador validado para esse formato. Nenhum arquivo foi alterado.");
         }
         catch (Exception ex)
         {
@@ -143,9 +154,15 @@ public partial class GamesViewModel : ObservableObject
         // Verificar anti-cheat
         if (!string.IsNullOrWhiteSpace(TargetPath) && System.IO.Directory.Exists(TargetPath))
         {
-            var acFiles = System.IO.Directory.GetFiles(TargetPath, "*.dll", System.IO.SearchOption.AllDirectories)
-                .Where(f => f.Contains("EasyAntiCheat") || f.Contains("BattlEye") || f.Contains("BEService"))
-                .ToList();
+            // Jogos podem conter milhares de arquivos. Faça a varredura do anti-cheat
+            // fora da thread de interface e pare no primeiro indicador encontrado.
+            var acFiles = await Task.Run(() => System.IO.Directory
+                .EnumerateFiles(TargetPath, "*.dll", System.IO.SearchOption.AllDirectories)
+                .Where(path => path.Contains("EasyAntiCheat", StringComparison.OrdinalIgnoreCase) ||
+                               path.Contains("BattlEye", StringComparison.OrdinalIgnoreCase) ||
+                               path.Contains("BEService", StringComparison.OrdinalIgnoreCase))
+                .Take(1)
+                .ToList());
 
             if (acFiles.Count > 0)
             {
