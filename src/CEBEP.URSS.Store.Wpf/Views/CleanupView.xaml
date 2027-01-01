@@ -7,12 +7,6 @@
              mc:Ignorable="d">
 
     <StackPanel>
-        <StackPanel.Resources>
-            <Style TargetType="StackPanel">
-                <Setter Property="Margin" Value="0,16,0,0" />
-            </Style>
-        </StackPanel.Resources>
-
         <!-- Analyze All Card -->
         <Border Width="760"
                 Background="{DynamicResource AppPanelBrush}"
@@ -22,24 +16,16 @@
                 Padding="18"
                 Margin="0,0,16,16">
             <StackPanel>
-                <StackPanel.Resources>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Margin" Value="0,12,0,0" />
-                    </Style>
-                    <Style TargetType="Button">
-                        <Setter Property="Margin" Value="0,0,8,0" />
-                    </Style>
-                </StackPanel.Resources>
-                <TextBlock Text="{Binding Tr('AnalyzeAll'), Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" />
+                <TextBlock Text="Analisar tudo" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" Margin="0,12,0,0" />
                 <TextBlock Text="{Binding TotalAnalyzedBytes, Mode=OneWay, Converter={StaticResource BytesToStringConverter}}" FontSize="30" Foreground="{DynamicResource AppGoldBrush}" />
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="{Binding Tr('AnalyzeAll'), Mode=OneWay}"
+                    <Button Content="Analisar tudo"
                             Command="{Binding AnalyzeAllCommand, Mode=OneWay}"
                             Style="{StaticResource AccentButtonStyle}"
                             IsEnabled="{Binding IsAnalyzing, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" />
-                    <Button Content="{Binding Tr('EmptyRecycleBin'), Mode=OneWay}"
+                    <Button Content="Esvaziar Lixeira"
                             Command="{Binding EmptyRecycleBinCommand, Mode=OneWay}"
-                            Style="{StaticResource SecondaryButtonStyle}" />
+                            Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -53,7 +39,7 @@
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel>
+                        </StackPanel.Resources>
                     </StackPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -67,44 +53,33 @@
                             Padding="18"
                             Margin="0,0,16,16">
                         <StackPanel>
-                            <StackPanel.Resources>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Margin" Value="0,8,0,0" />
-                                </Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Margin" Value="0,0,8,0" />
-                                </Style>
-                                <Style TargetType="CheckBox">
-                                    <Setter Property="VerticalAlignment" Value="Center" />
-                                </Style>
-                            </StackPanel.Resources>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding Title, Mode=OneWay}"
                                            FontSize="20"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource AppTextBrush}" />
-                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="12,0,0,0" />
                             </StackPanel>
                             <TextBlock Text="{Binding Path, Mode=OneWay}"
                                        FontSize="12"
-                                       Foreground="{DynamicResource AppMutedBrush}" />
+                                       Foreground="{DynamicResource AppMutedBrush}" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding Description, Mode=OneWay}"
                                        FontSize="13"
                                        Foreground="{DynamicResource AppMutedBrush}"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding SizeText, Mode=OneWay}"
                                        FontSize="22"
-                                       Foreground="{DynamicResource AppGoldBrush}" />
+                                       Foreground="{DynamicResource AppGoldBrush}" Margin="0,8,0,0" />
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="{Binding DataContext.Tr('Analyze'), RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                <Button Content="Analisar"
                                         Command="{Binding AnalyzeCommand, Mode=OneWay}"
                                         Style="{StaticResource SecondaryButtonStyle}" />
-                                <Button Content="{Binding DataContext.Tr('Clean'), RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                <Button Content="Limpar"
                                         Command="{Binding CleanCommand, Mode=OneWay}"
                                         Style="{StaticResource AccentButtonStyle}"
                                         Background="{DynamicResource AppRedBrush}"
                                         Foreground="White"
-                                        IsEnabled="{Binding IsCleaning, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" />
+                                        IsEnabled="{Binding IsCleaning, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" Margin="8,0,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -113,7 +88,7 @@
         </ItemsControl>
 
         <!-- Clean All -->
-        <Button Content="{Binding Tr('CleanAll'), Mode=OneWay}"
+        <Button Content="Limpar tudo"
                 Command="{Binding CleanAllCommand, Mode=OneWay}"
                 Style="{StaticResource AccentButtonStyle}"
                 Background="{DynamicResource AppRedBrush}"

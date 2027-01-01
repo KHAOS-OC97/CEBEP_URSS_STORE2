@@ -6,10 +6,10 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml;
 using CEBEP.URSS.Store.Core.Models;
 using CEBEP.URSS.Store.Core.Runtimes;
 using CEBEP.URSS.Store.Core.Services;
+using CEBEP.URSS.Store.Core.Infrastructure;
 using CEBEP.URSS.Store.Wpf.Services;
 
 namespace CEBEP.URSS.Store.Wpf.ViewModels;

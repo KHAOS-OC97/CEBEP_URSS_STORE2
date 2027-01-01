@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using System.Windows;
 using CEBEP.URSS.Store.Core.Extensions;
 using CEBEP.URSS.Store.Wpf.ViewModels;
-using CEBEP.URSS.Store.Wpf.Views;
+using CEBEP.URSS.Store.Wpf.Services;
 
 namespace CEBEP.URSS.Store.Wpf;
 
@@ -15,10 +15,20 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        base.OnStartup(e);
+
+        // Build host
         Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
             .ConfigureServices((context, services) =>
             {
+                // Core services
                 services.AddCebepCore();
+
+                // UI services
+                services.AddSingleton<INavigationService, NavigationService>();
+                services.AddSingleton<IThemeService, ThemeService>();
+                services.AddSingleton<ILocalizationService, LocalizationService>();
+                services.AddSingleton<IDialogService, DialogService>();
 
                 // ViewModels
                 services.AddSingleton<MainViewModel>();
@@ -31,33 +41,18 @@ public partial class App : Application
                 services.AddTransient<MonitorViewModel>();
                 services.AddTransient<GamesViewModel>();
                 services.AddTransient<ToolsViewModel>();
-
-                // Views
-                services.AddSingleton<MainWindow>();
-                services.AddTransient<HomeView>();
-                services.AddTransient<RuntimesView>();
-                services.AddTransient<EssentialsView>();
-                services.AddTransient<CleanupView>();
-                services.AddTransient<OptimizeView>();
-                services.AddTransient<DebloatView>();
-                services.AddTransient<MonitorView>();
-                services.AddTransient<GamesView>();
-                services.AddTransient<ToolsView>();
-            })
-            .ConfigureLogging(builder =>
-            {
-                builder.AddDebug();
-                builder.AddConsole();
             })
             .Build();
 
-        var mainWindow = Host.Services.GetRequiredService<MainWindow>();
-        mainWindow.Show();
-    }
+        // Initialize services
+        var themeService = Host.Services.GetRequiredService<IThemeService>();
+        themeService.Initialize();
 
-    protected override void OnExit(ExitEventArgs e)
-    {
-        Host?.Dispose();
-        base.OnExit(e);
+        var localizationService = Host.Services.GetRequiredService<ILocalizationService>();
+        localizationService.Initialize();
+
+        // Create main window
+        var window = new MainWindow();
+        window.Show();
     }
 }

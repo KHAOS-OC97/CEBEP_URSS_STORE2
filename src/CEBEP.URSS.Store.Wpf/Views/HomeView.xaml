@@ -28,11 +28,17 @@
                                 <VisualStateGroup x:Name="CommonStates">
                                     <VisualState x:Name="Normal" />
                                     <VisualState x:Name="MouseOver">
-                                        <VisualState.Setters>
-                                            <Setter Property="Background" Value="{DynamicResource AppAccentBrush}" TargetName="border" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource AppGoldBrush}" TargetName="border" />
-                                            <Setter Property="BorderThickness" Value="2" TargetName="border" />
-                                        </VisualState.Setters>
+                                        <Storyboard>
+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
+                                                <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource AppAccentBrush}" />
+                                            </ObjectAnimationUsingKeyFrames>
+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="BorderBrush">
+                                                <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource AppGoldBrush}" />
+                                            </ObjectAnimationUsingKeyFrames>
+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="BorderThickness">
+                                                <DiscreteObjectKeyFrame KeyTime="0" Value="2" />
+                                            </ObjectAnimationUsingKeyFrames>
+                                        </Storyboard>
                                     </VisualState>
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
@@ -72,12 +78,12 @@
                                 <Setter Property="Margin" Value="0,12,0,0" />
                             </Style>
                         </StackPanel.Resources>
-                        <TextBlock Text="{Binding Tr('SloganRuntimes'), Mode=OneWay}"
+                        <TextBlock Text="MAIS QUADROS, CAMARADA"
                                    FontSize="46"
                                    FontWeight="Bold"
                                    Foreground="White"
                                    FontFamily="Impact, Bahnschrift" />
-                        <TextBlock Text="{Binding Tr('WhatToDo'), Mode=OneWay}"
+                        <TextBlock Text="O que você quer fazer agora?"
                                    FontSize="20"
                                    Foreground="White"
                                    Opacity="0.9" />
@@ -87,13 +93,13 @@
                                     <Setter Property="Margin" Value="12,8,0,0" />
                                 </Style>
                             </StackPanel.Resources>
-                            <Button Content="{Binding Tr('InstallRuntimes'), Mode=OneWay}"
+                            <Button Content="Instalar runtimes"
                                     Style="{StaticResource HeroButtonStyle}"
                                     Click="NavigateToRuntimes_Click" />
-                            <Button Content="{Binding Tr('CleanPC'), Mode=OneWay}"
+                            <Button Content="Limpar o PC"
                                     Style="{StaticResource HeroButtonStyle}"
                                     Click="NavigateToCleanup_Click" />
-                            <Button Content="{Binding Tr('OptimizeWindows'), Mode=OneWay}"
+                            <Button Content="Otimizar o Windows"
                                     Style="{StaticResource HeroButtonStyle}"
                                     Click="NavigateToOptimize_Click" />
                         </StackPanel>
@@ -119,15 +125,7 @@
                     Padding="16"
                     Margin="0,0,16,16">
                 <StackPanel>
-                    <StackPanel.Resources>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Margin" Value="0,16,0,0" />
-                        </Style>
-                    </StackPanel.Resources>
-                    <TextBlock Text="{Binding Tr('Graphics'), Mode=OneWay}"
-                               FontSize="22"
-                               Foreground="{DynamicResource AppTextBrush}"
-                               Margin="8,0,0,0" />
+                    <TextBlock Text="Gráficos" FontSize="22" Foreground="{DynamicResource AppTextBrush}" Margin="8,0,0,0" />
 
                     <ItemsControl ItemsSource="{Binding Gauges}">
                         <ItemsControl.ItemsPanel>
@@ -159,12 +157,7 @@
                                             </Ellipse.RenderTransform>
                                         </Ellipse>
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                            <StackPanel.Resources>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Margin" Value="0,4,0,0" />
-                                                </Style>
-                                            </StackPanel.Resources>
-                                            <TextBlock Text="{Binding Value, Mode=OneWay, StringFormat='{0:N0}%'}"
+                                            <TextBlock Text="{Binding Value, Mode=OneWay, StringFormat='{}{0:N0}%'}"
                                                        FontSize="26"
                                                        FontWeight="Bold"
                                                        Foreground="{DynamicResource AppTextBrush}"
@@ -185,9 +178,7 @@
             </Border>
 
             <!-- Drives -->
-            <TextBlock Text="{Binding Tr('Drives'), Mode=OneWay}"
-                       FontSize="22"
-                       Foreground="{DynamicResource AppTextBrush}" />
+            <TextBlock Text="Discos do PC" FontSize="22" Foreground="{DynamicResource AppTextBrush}" />
 
             <ItemsControl ItemsSource="{Binding Drives}">
                 <ItemsControl.ItemsPanel>
@@ -211,17 +202,6 @@
                                 Padding="18"
                                 Margin="0,0,16,16">
                             <StackPanel>
-                                <StackPanel.Resources>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Margin" Value="0,8,0,0" />
-                                    </Style>
-                                    <Style TargetType="ProgressBar">
-                                        <Setter Property="Margin" Value="0,4,0,4" />
-                                    </Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="HorizontalAlignment" Value="Left" />
-                                    </Style>
-                                </StackPanel.Resources>
                                 <TextBlock Text="{Binding Title, Mode=OneWay}"
                                            FontSize="20"
                                            FontWeight="Bold"
@@ -239,7 +219,7 @@
                                              Background="{DynamicResource AppPanel2Brush}"
                                              BorderThickness="0" />
 
-                                <Button Content="{Binding DataContext.Tr('OpenDrive'), RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                <Button Content="Abrir disco"
                                         Command="{Binding DataContext.OpenDriveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding Path, Mode=OneWay}"
                                         Style="{StaticResource AccentButtonStyle}" />
@@ -250,9 +230,7 @@
             </ItemsControl>
 
             <!-- GPUs -->
-            <TextBlock Text="{Binding Tr('GraphicsCards'), Mode=OneWay}"
-                       FontSize="22"
-                       Foreground="{DynamicResource AppTextBrush}" />
+            <TextBlock Text="Placas de vídeo" FontSize="22" Foreground="{DynamicResource AppTextBrush}" />
 
             <ItemsControl ItemsSource="{Binding Gpus}">
                 <ItemsControl.ItemsPanel>
@@ -276,11 +254,6 @@
                                 Padding="18"
                                 Margin="0,0,16,16">
                             <StackPanel>
-                                <StackPanel.Resources>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Margin" Value="0,8,0,0" />
-                                    </Style>
-                                </StackPanel.Resources>
                                 <TextBlock Text="{Binding Name, Mode=OneWay}"
                                            FontSize="20"
                                            FontWeight="Bold"

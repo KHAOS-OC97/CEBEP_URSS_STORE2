@@ -13,17 +13,10 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
     </UserControl.Resources>
 
     <StackPanel>
-        <StackPanel.Resources>
-            <Style TargetType="StackPanel">
-                <Setter Property="Margin" Value="0,16,0,0" />
-            </Style>
-        </StackPanel.Resources>
-
         <StackPanel Orientation="Horizontal">
             <StackPanel.Resources>
                 <Style TargetType="TextBlock">
@@ -34,10 +27,10 @@
                 </Style>
             </StackPanel.Resources>
             <TextBlock Text="★" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
-            <TextBlock Text="{Binding Tr('Essentials'), Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="Essenciais" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
         </StackPanel>
 
-        <Button Content="{Binding Tr('Refresh'), Mode=OneWay}"
+        <Button Content="Atualizar"
                 Style="{StaticResource SecondaryButtonStyle}"
                 HorizontalAlignment="Left"
                 Margin="0,0,16,0"
@@ -51,7 +44,7 @@
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel>
+                        </StackPanel.Resources>
                     </StackPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -65,17 +58,6 @@
                             Padding="18"
                             Margin="0,0,16,16">
                         <StackPanel>
-                            <StackPanel.Resources>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Margin" Value="0,8,0,0" />
-                                </Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Margin" Value="0,8,0,0" />
-                                </Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Margin" Value="0,8,0,0" />
-                                </Style>
-                            </StackPanel.Resources>
                             <StackPanel Orientation="Horizontal">
                                 <StackPanel.Resources>
                                     <Style TargetType="TextBlock">
@@ -89,7 +71,7 @@
                                            FontSize="20"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource AppTextBrush}"
-                                           VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
+                                           VerticalAlignment="Center" />
                                 <Border Background="{Binding StateColor, Mode=OneWay}"
                                         CornerRadius="4"
                                         Padding="6,2"
@@ -103,10 +85,10 @@
                             <TextBlock Text="{Binding Description, Mode=OneWay}"
                                        FontSize="13"
                                        Foreground="{DynamicResource AppMutedBrush}"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding VersionAndLicense, Mode=OneWay}"
                                        FontSize="12"
-                                       Foreground="{DynamicResource AppGoldBrush}" />
+                                       Foreground="{DynamicResource AppGoldBrush}" Margin="0,8,0,0" />
 
                             <StackPanel Orientation="Horizontal">
                                 <StackPanel.Resources>
@@ -114,18 +96,18 @@
                                         <Setter Property="Margin" Value="8,0,0,0" />
                                     </Style>
                                 </StackPanel.Resources>
-                                <Button Content="{Binding IsInstalled ? Tr('Uninstall') : Tr('Install'), Mode=OneWay}"
+                                <Button Content="{Binding IsInstalled ? Desinstalar : Instalar}"
                                         Command="{Binding IsInstalled ? UninstallCommand : InstallCommand, Mode=OneWay}"
                                         Style="{StaticResource ActionButtonStyle}"
                                         IsEnabled="{Binding IsBusy, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" />
-                                <Button Content="{Binding Tr('Launch'), Mode=OneWay}"
+                                <Button Content="Abrir"
                                         Command="{Binding LaunchCommand, Mode=OneWay}"
                                         Style="{StaticResource SecondaryButtonStyle}"
                                         IsEnabled="{Binding IsInstalled, Mode=OneWay}"
-                                        Visibility="{Binding IsInstalled, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                <Button Content="{Binding Tr('Open'), Mode=OneWay}"
+                                        Visibility="{Binding IsInstalled, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" Margin="8,0,0,0" />
+                                <Button Content="Abrir código"
                                         Command="{Binding OpenSourceCommand, Mode=OneWay}"
-                                        Style="{StaticResource SecondaryButtonStyle}" />
+                                        Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

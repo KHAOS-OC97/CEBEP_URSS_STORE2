@@ -2,7 +2,6 @@ using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Relay;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Optimize;
 using CEBEP.URSS.Store.Core.Models;

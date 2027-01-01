@@ -23,33 +23,33 @@
                 </Style>
             </StackPanel.Resources>
             <TextBlock Text="🎮" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
-            <TextBlock Text="{Binding Tr('Games'), Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="Jogos" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
         </StackPanel>
 
         <!-- Target folder -->
         <Border Background="{DynamicResource AppPanelBrush}" CornerRadius="8" Padding="16" Margin="0,0,16,0">
             <StackPanel>
-                <StackPanel.Resources>
-                    <Style TargetType="StackPanel">
-                        <Setter Property="Margin" Value="0,12,0,0" />
-                    </Style>
-                </StackPanel.Resources>
-                <TextBlock Text="{Binding Tr('PickGameFolder'), Mode=OneWay}" FontSize="18" Foreground="{DynamicResource AppTextBrush}" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="1. Escolha a pasta do jogo.  2. Instale só o que ele pedir." FontSize="18" Foreground="{DynamicResource AppTextBrush}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBox Text="{Binding TargetPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             PlaceholderText="Caminho da pasta do jogo..."
+                             Tag="Caminho da pasta do jogo..."
                              Padding="12,8"
                              Background="{DynamicResource AppPanel2Brush}"
                              Foreground="{DynamicResource AppTextBrush}"
                              BorderBrush="{DynamicResource AppBorderBrush}" />
-                    <Button Content="{Binding Tr('ChooseFolder'), Mode=OneWay}"
+                    <Button Content="Escolher pasta"
                             Grid.Column="1"
                             Style="{StaticResource AccentButtonStyle}"
-                            Click="ChooseFolder_Click" />
-                    <Button Content="{Binding Tr('RestoreBackups'), Mode=OneWay}"
+                            Click="ChooseFolder_Click" Margin="8,0,0,0" />
+                    <Button Content="Restaurar backups"
                             Grid.Column="2"
                             Command="{Binding RestoreBackupsCommand, Mode=OneWay}"
-                            Style="{StaticResource SecondaryButtonStyle}" />
+                            Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" />
                 </Grid>
             </StackPanel>
         </Border>
@@ -65,12 +65,12 @@
                         <Setter Property="Margin" Value="0" />
                     </Style>
                 </StackPanel.Resources>
-                <Button Content="{Binding Tr('GameMode'), Mode=OneWay}"
+                <Button Content="Modo jogo"
                         Command="{Binding SetGameModeCommand, Mode=OneWay}"
-                        Style="{StaticResource AccentButtonStyle}" Style="{StaticResource FirstButton}" />
-                <Button Content="{Binding Tr('UnsetGameMode'), Mode=OneWay}"
+                        Style="{StaticResource AccentButtonStyle}" />
+                <Button Content="Desfazer modo jogo"
                         Command="{Binding UnsetGameModeCommand, Mode=OneWay}"
-                        Style="{StaticResource SecondaryButtonStyle}" />
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" />
             </StackPanel>
         </Border>
 
@@ -83,7 +83,7 @@
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel>
+                        </StackPanel.Resources>
                     </StackPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -97,29 +97,18 @@
                             Padding="18"
                             Margin="0,0,16,16">
                         <StackPanel>
-                            <StackPanel.Resources>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Margin" Value="0,8,0,0" />
-                                </Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Margin" Value="0,4,0,0" />
-                                </Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="HorizontalAlignment" Value="Left" />
-                                </Style>
-                            </StackPanel.Resources>
                             <TextBlock Text="{Binding Package.Title, Mode=OneWay}"
                                        FontSize="20"
                                        FontWeight="Bold"
                                        Foreground="{DynamicResource AppTextBrush}"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding Package.Tag, Mode=OneWay}"
                                        FontSize="13"
-                                       Foreground="{DynamicResource AppGoldBrush}" />
+                                       Foreground="{DynamicResource AppGoldBrush}" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding Package.Detail, Mode=OneWay}"
                                        FontSize="13"
                                        Foreground="{DynamicResource AppMutedBrush}"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap" Margin="0,8,0,0" />
 
                             <Border Background="{Binding StateColor, Mode=OneWay}"
                                     CornerRadius="4"
@@ -133,11 +122,11 @@
                                            Foreground="White" />
                             </Border>
 
-                            <Button Content="{Binding DataContext.Tr('InstallOrRepair'), RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            <Button Content="Instalar ou reparar"
                                     Command="{Binding InstallCommand, Mode=OneWay}"
                                     Style="{StaticResource AccentButtonStyle}"
                                     HorizontalAlignment="Left"
-                                    IsEnabled="{Binding IsInstalling, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" />
+                                    IsEnabled="{Binding IsInstalling, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
                 </DataTemplate>
@@ -147,12 +136,7 @@
         <!-- Progress -->
         <Border Background="{DynamicResource AppPanelBrush}" CornerRadius="8" Padding="16" Margin="0,0,16,0" Visibility="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
             <StackPanel>
-                <StackPanel.Resources>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Margin" Value="0,8,0,0" />
-                    </Style>
-                </StackPanel.Resources>
-                <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource AppTextBrush}" />
+                <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource AppTextBrush}" Margin="0,8,0,0" />
                 <ProgressBar Height="6" Value="{Binding ProgressValue, Mode=OneWay}" Foreground="{DynamicResource AppGoldBrush}" Background="{DynamicResource AppPanel2Brush}" BorderThickness="0" />
             </StackPanel>
         </Border>

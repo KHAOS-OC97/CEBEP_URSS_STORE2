@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Models;
+using CEBEP.URSS.Store.Core.Infrastructure;
 using Microsoft.Extensions.Configuration;
 
 namespace CEBEP.URSS.Store.Wpf.Services;

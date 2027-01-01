@@ -2,8 +2,9 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Relay;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Debloat;
 using CEBEP.URSS.Store.Core.Models;
@@ -41,6 +42,13 @@ public partial class DebloatViewModel : ObservableObject
     public bool HasOldFaxina => System.IO.File.Exists(System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CEBEP", "URSS Store", "faxina_backup.json"));
 
+    public ICommand SelectPrivacyCommand { get; }
+    public ICommand SelectNoAICommand { get; }
+    public ICommand ClearSelectionCommand { get; }
+    public ICommand ApplyCommand { get; }
+    public ICommand UndoLastCommand { get; }
+    public ICommand UndoOldFaxinaCommand { get; }
+
     public DebloatViewModel(
         ILogger<DebloatViewModel> logger,
         IDebloatService debloatService,
@@ -49,6 +57,13 @@ public partial class DebloatViewModel : ObservableObject
         _logger = logger;
         _debloatService = debloatService;
         _dialogService = dialogService;
+
+        SelectPrivacyCommand = new RelayCommand(SelectPrivacy);
+        SelectNoAICommand = new RelayCommand(SelectNoAI);
+        ClearSelectionCommand = new RelayCommand(ClearSelection);
+        ApplyCommand = new AsyncRelayCommand(ApplyAsync);
+        UndoLastCommand = new AsyncRelayCommand(UndoLastAsync);
+        UndoOldFaxinaCommand = new AsyncRelayCommand(UndoOldFaxinaAsync);
 
         LoadItems();
     }
@@ -65,27 +80,7 @@ public partial class DebloatViewModel : ObservableObject
             Categories.Add(new DebloatCategoryViewModel(group.Key, group.ToList(), this));
         }
 
-        // Adicionar categoria "Tudo"
         SelectedCategory = "Tudo";
-    }
-
-    partial void OnSearchQueryChanged(string value)
-    {
-        FilterItems();
-    }
-
-    partial void OnSelectedCategoryChanged(string value)
-    {
-        FilterItems();
-    }
-
-    private void FilterItems()
-    {
-        foreach (var cat in Categories)
-        {
-            cat.ApplyFilter(SearchQuery, SelectedCategory);
-        }
-        UpdateSelectedCount();
     }
 
     public void UpdateSelectedCount()
@@ -93,7 +88,6 @@ public partial class DebloatViewModel : ObservableObject
         SelectedCount = Categories.Sum(c => c.Items.Count(i => i.IsSelected));
     }
 
-    [RelayCommand]
     private void SelectPrivacy()
     {
         foreach (var cat in Categories)
@@ -107,7 +101,6 @@ public partial class DebloatViewModel : ObservableObject
         UpdateSelectedCount();
     }
 
-    [RelayCommand]
     private void SelectNoAI()
     {
         foreach (var cat in Categories)
@@ -121,7 +114,6 @@ public partial class DebloatViewModel : ObservableObject
         UpdateSelectedCount();
     }
 
-    [RelayCommand]
     private void ClearSelection()
     {
         foreach (var cat in Categories)
@@ -134,7 +126,6 @@ public partial class DebloatViewModel : ObservableObject
         UpdateSelectedCount();
     }
 
-    [RelayCommand]
     private async Task ApplyAsync()
     {
         if (IsApplying) return;
@@ -175,7 +166,6 @@ public partial class DebloatViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
     private async Task UndoLastAsync()
     {
         var confirm = await _dialogService.ShowConfirmAsync(
@@ -198,7 +188,6 @@ public partial class DebloatViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
     private async Task UndoOldFaxinaAsync()
     {
         var confirm = await _dialogService.ShowConfirmAsync(

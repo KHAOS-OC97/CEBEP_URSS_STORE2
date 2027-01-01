@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Models;
+using CEBEP.URSS.Store.Core.Infrastructure;
 
 namespace CEBEP.URSS.Store.Wpf.Services;
 

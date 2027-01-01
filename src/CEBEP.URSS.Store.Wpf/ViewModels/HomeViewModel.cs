@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Models;
 using CEBEP.URSS.Store.Core.Services;
+using CEBEP.URSS.Store.Wpf.Services;
 
 namespace CEBEP.URSS.Store.Wpf.ViewModels;
 

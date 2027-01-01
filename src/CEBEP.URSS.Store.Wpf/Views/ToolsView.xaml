@@ -23,7 +23,7 @@
                 </Style>
             </StackPanel.Resources>
             <TextBlock Text="🔧" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
-            <TextBlock Text="{Binding Tr('Tools'), Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="Ferramentas" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
         </StackPanel>
 
         <ItemsControl ItemsSource="{Binding ToolGroups}">
@@ -34,7 +34,7 @@
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel>
+                        </StackPanel.Resources>
                     </StackPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -48,18 +48,10 @@
                             Padding="18"
                             Margin="0,0,16,16">
                         <StackPanel>
-                            <StackPanel.Resources>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Margin" Value="0,8,0,0" />
-                                </Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Margin" Value="0,6,0,0" />
-                                </Style>
-                            </StackPanel.Resources>
                             <TextBlock Text="{Binding Title, Mode=OneWay}"
                                        FontSize="20"
                                        FontWeight="Bold"
-                                       Foreground="{DynamicResource AppTextBrush}" />
+                                       Foreground="{DynamicResource AppTextBrush}" Margin="0,8,0,0" />
 
                             <ItemsControl ItemsSource="{Binding Tools, Mode=OneWay}">
                                 <ItemsControl.ItemsPanel>
@@ -72,6 +64,7 @@
                                             </StackPanel.Resources>
                                         </StackPanel>
                                     </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Content="{Binding Title, Mode=OneWay}"

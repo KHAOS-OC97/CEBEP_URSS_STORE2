@@ -1,4 +1,5 @@
-using Microsoft.UI.Xaml.Controls;
+using System.Windows.Controls;
+using CEBEP.URSS.Store.Wpf.ViewModels;
 
 namespace CEBEP.URSS.Store.Wpf.Views;
 

@@ -20,7 +20,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Styles/ControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
-        </Window.Resources>
+        </ResourceDictionary>
+    </Window.Resources>
 
     <Grid x:Name="RootGrid">
         <!-- Background paper texture -->
@@ -44,12 +45,6 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <StackPanel.Resources>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Margin" Value="0,16,0,0" />
-                            </Style>
-                        </StackPanel.Resources>
-
                         <!-- Logo -->
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                             <TextBlock Text="★" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -57,10 +52,10 @@
                         </StackPanel>
 
                         <!-- Search -->
-                        <TextBlock Text="{Binding Tr('Search'), Mode=OneWay}" Foreground="{DynamicResource AppMutedBrush}" Margin="0,0,0,4" />
+                        <TextBlock Text="Buscar" Foreground="{DynamicResource AppMutedBrush}" Margin="0,0,0,4" />
                         <TextBox x:Name="SearchBox"
                                  Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 PlaceholderText="Buscar..."
+                                 Tag="Buscar..."
                                  Padding="8"
                                  Margin="0,0,0,12"
                                  Background="{DynamicResource AppPanelBrush}"
@@ -69,11 +64,6 @@
 
                         <!-- Navigation -->
                         <StackPanel x:Name="NavPanel">
-                            <StackPanel.Resources>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Margin" Value="0,6,0,0" />
-                                </Style>
-                            </StackPanel.Resources>
                             <ItemsControl ItemsSource="{Binding NavigationItems}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>

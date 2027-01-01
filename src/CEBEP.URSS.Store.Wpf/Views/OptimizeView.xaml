@@ -23,7 +23,7 @@
                 </Style>
             </StackPanel.Resources>
             <TextBlock Text="⚙" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
-            <TextBlock Text="{Binding Tr('Optimize'), Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="Otimização" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
         </StackPanel>
 
         <!-- Category tabs -->
@@ -37,19 +37,19 @@
                         <Setter Property="Margin" Value="0" />
                     </Style>
                 </StackPanel.Resources>
-                <Button Content="{Binding Tr('System'), Mode=OneWay}"
+                <Button Content="Sistema"
                         Tag="Sistema"
                         Style="{StaticResource TabButtonStyle}"
-                        Click="Category_Click" Style="{StaticResource FirstButton}" />
-                <Button Content="{Binding Tr('Network'), Mode=OneWay}"
+                        Click="Category_Click" />
+                <Button Content="Internet"
                         Tag="Internet"
                         Style="{StaticResource TabButtonStyle}"
                         Click="Category_Click" />
-                <Button Content="{Binding Tr('Power'), Mode=OneWay}"
+                <Button Content="Energia"
                         Tag="Energia"
                         Style="{StaticResource TabButtonStyle}"
                         Click="Category_Click" />
-                <Button Content="{Binding Tr('Disk'), Mode=OneWay}"
+                <Button Content="Disco"
                         Tag="Disco e reparo"
                         Style="{StaticResource TabButtonStyle}"
                         Click="Category_Click" />
@@ -65,7 +65,7 @@
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel>
+                        </StackPanel.Resources>
                     </StackPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -79,31 +79,23 @@
                             Padding="18"
                             Margin="0,0,16,16">
                         <StackPanel>
-                            <StackPanel.Resources>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Margin" Value="0,8,0,0" />
-                                </Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Margin" Value="0,0,8,0" />
-                                </Style>
-                            </StackPanel.Resources>
                             <TextBlock Text="{Binding Title, Mode=OneWay}"
                                        FontSize="20"
                                        FontWeight="Bold"
-                                       Foreground="{DynamicResource AppTextBrush}" />
+                                       Foreground="{DynamicResource AppTextBrush}" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding Description, Mode=OneWay}"
                                        FontSize="13"
                                        Foreground="{DynamicResource AppMutedBrush}"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap" Margin="0,8,0,0" />
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="{Binding Tr('Execute'), Mode=OneWay}"
+                                <Button Content="Executar"
                                         Command="{Binding ExecuteCommand, Mode=OneWay}"
                                         Style="{StaticResource AccentButtonStyle}"
                                         IsEnabled="{Binding IsExecuting, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" />
-                                <Button Content="{Binding Tr('Open'), Mode=OneWay}"
+                                <Button Content="Abrir"
                                         Visibility="{Binding Action.Type, Mode=OneWay, Converter={StaticResource ActionTypeToVisibilityConverter}, ConverterParameter=OpenSettings}"
                                         Style="{StaticResource SecondaryButtonStyle}"
-                                        Click="OpenSettings_Click" />
+                                        Click="OpenSettings_Click" Margin="8,0,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
