@@ -6,6 +6,7 @@ on:
     tags: ['v*']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,9 +18,33 @@ env:
   RUNTIME: win-x64
 
 jobs:
+  runner-probe-ubuntu:
+    name: Check hosted runner allocation (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm Ubuntu runner was assigned
+        run: |
+          echo "GITHUB_HOSTED_RUNNER_ASSIGNED=ubuntu"
+          echo "Runner: $RUNNER_NAME"
+          uname -a
+
+  runner-probe-windows:
+    name: Check hosted runner allocation (Windows)
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - name: Confirm Windows runner was assigned
+        shell: pwsh
+        run: |
+          Write-Output "GITHUB_HOSTED_RUNNER_ASSIGNED=windows"
+          Write-Output "Runner: $env:RUNNER_NAME"
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsArchitecture
+
   build:
     name: Restore, build and publish WPF
-    runs-on: windows-latest
+    needs: runner-probe-windows
+    runs-on: windows-2022
     timeout-minutes: 30
     steps:
       - name: Checkout repository
@@ -38,6 +63,13 @@ jobs:
 
       - name: Publish self-contained Windows x64 application
         run: dotnet publish ${{ env.WPF_PROJECT }} --configuration ${{ env.CONFIGURATION }} --runtime ${{ env.RUNTIME }} --self-contained true --no-restore -p:Platform=${{ env.PLATFORM }} -p:PublishSingleFile=false -o artifacts/CEBEP-URSS-Store-win-x64
+
+      - name: Verify published executable
+        shell: pwsh
+        run: |
+          $exe = "artifacts/CEBEP-URSS-Store-win-x64/CEBEP.URSS.Store.Wpf.exe"
+          if (-not (Test-Path $exe)) { throw "Executable not found: $exe" }
+          Get-Item $exe | Select-Object FullName, Length
 
       - name: Upload Windows x64 application
         uses: actions/upload-artifact@v4
