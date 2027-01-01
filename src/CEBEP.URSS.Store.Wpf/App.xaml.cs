@@ -5,7 +5,6 @@ using System.Windows;
 using CEBEP.URSS.Store.Core.Extensions;
 using CEBEP.URSS.Store.Wpf.ViewModels;
 using CEBEP.URSS.Store.Wpf.Services;
-using CEBEP.URSS.Store.Wpf.Views;
 
 namespace CEBEP.URSS.Store.Wpf;
 
@@ -53,7 +52,7 @@ public partial class App : Application
         localizationService.Initialize();
 
         // Create main window
-        var window = new MainWindow();
+        var window = new CEBEP.URSS.Store.Wpf.Views.MainWindow();
         window.Show();
     }
     
