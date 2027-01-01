@@ -77,7 +77,7 @@
                             <ItemsControl ItemsSource="{Binding NavigationItems}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Content="{Binding Label}"
+                                        <Button Content="{Binding}"
                                                 Tag="{Binding Key}"
                                                 Style="{StaticResource NavButtonStyle}"
                                                 Click="NavButton_Click"
