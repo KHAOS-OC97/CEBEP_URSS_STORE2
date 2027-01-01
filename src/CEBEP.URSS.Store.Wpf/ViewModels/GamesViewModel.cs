@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Models;
 using CEBEP.URSS.Store.Core.Runtimes;
@@ -60,7 +61,7 @@ public partial class GamesViewModel : ObservableObject
         Packages.Clear();
         foreach (var pkg in CEBEP.URSS.Store.Core.Models.PackageCatalog.All)
         {
-            Packages.Add(new PackageViewModel(pkg, _packageInstaller, this));
+            Packages.Add(new PackageViewModel(pkg, _packageInstaller, InstallPackageAsync));
         }
     }
 

@@ -1,0 +1,104 @@
+name: Publicar Release CEBEP
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cebep-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WPF_PROJECT: src/CEBEP.URSS.Store.Wpf/CEBEP.URSS.Store.Wpf.csproj
+  CONFIGURATION: Release
+  PLATFORM: x64
+  RUNTIME: win-x64
+
+jobs:
+  release:
+    name: Compilar e publicar Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 45
+
+    steps:
+      - name: Baixar código da versão marcada
+        uses: actions/checkout@v7
+
+      - name: Configurar .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restaurar dependências
+        run: dotnet restore ${{ env.WPF_PROJECT }} --runtime ${{ env.RUNTIME }}
+
+      - name: Publicar pacote portátil completo
+        run: dotnet publish ${{ env.WPF_PROJECT }} --configuration ${{ env.CONFIGURATION }} --runtime ${{ env.RUNTIME }} --self-contained true --no-restore -p:Platform=${{ env.PLATFORM }} -p:PublishSingleFile=false -o artifacts/portable
+
+      - name: Criar ZIP portátil
+        shell: pwsh
+        run: |
+          @"
+          CEBEP | URSS Store - Pacote portátil Windows x64
+
+          OPÇÃO 1 - ZIP PORTÁTIL
+          1. Extraia todo o conteúdo do ZIP para uma pasta.
+          2. Execute CEBEP.URSS.Store.Wpf.exe.
+          3. Não remova as DLLs nem os demais arquivos da pasta.
+
+          OPÇÃO 2 - EXECUTÁVEL ÚNICO
+          Também está disponível o arquivo CEBEP-URSS-Store-win-x64.exe
+          para execução como um único arquivo.
+
+          REQUISITOS
+          - Windows 10 versão 19041 ou superior, ou Windows 11.
+          - Windows x64.
+          - Os pacotes são self-contained e não exigem instalar o .NET Desktop Runtime separadamente.
+
+          SEGURANÇA
+          Esta compilação não possui assinatura Authenticode.
+          Revise as operações antes de aplicar limpeza, debloat ou otimizações no Windows.
+          "@ | Set-Content -LiteralPath "artifacts/portable/LEIA-ME.txt" -Encoding UTF8
+
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          Compress-Archive -Path "artifacts/portable/*" -DestinationPath "artifacts/CEBEP-URSS-Store-win-x64.zip" -CompressionLevel Optimal -Force
+
+      - name: Publicar executável único self-contained
+        run: dotnet publish ${{ env.WPF_PROJECT }} --configuration ${{ env.CONFIGURATION }} --runtime ${{ env.RUNTIME }} --self-contained true --no-restore -p:Platform=${{ env.PLATFORM }} -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o artifacts/single-file
+
+      - name: Validar arquivos e gerar hashes SHA-256
+        shell: pwsh
+        run: |
+          $zip = "artifacts/CEBEP-URSS-Store-win-x64.zip"
+          $exeSource = "artifacts/single-file/CEBEP.URSS.Store.Wpf.exe"
+          $exe = "artifacts/CEBEP-URSS-Store-win-x64.exe"
+
+          if (-not (Test-Path $zip)) { throw "ZIP portátil não foi criado." }
+          if (-not (Test-Path $exeSource)) { throw "Executável único não foi criado: $exeSource" }
+          Copy-Item -LiteralPath $exeSource -Destination $exe -Force
+
+          $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $exeHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            "$zipHash  $(Split-Path $zip -Leaf)"
+            "$exeHash  $(Split-Path $exe -Leaf)"
+          ) | Set-Content -LiteralPath "artifacts/SHA256SUMS.txt" -Encoding ASCII
+
+          Get-Item $zip, $exe, "artifacts/SHA256SUMS.txt" | Select-Object Name, Length
+
+      - name: Criar Release e anexar downloads
+        uses: softprops/action-gh-release@v3
+        with:
+          name: CEBEP | URSS Store ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
+          files: |
+            artifacts/CEBEP-URSS-Store-win-x64.zip
+            artifacts/CEBEP-URSS-Store-win-x64.exe
+            artifacts/SHA256SUMS.txt

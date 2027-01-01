@@ -23,6 +23,7 @@ public sealed class ThemeService : IThemeService
     private readonly ISettingsService _settingsService;
     private readonly IConfiguration _configuration;
     private ThemeName _currentTheme = ThemeName.Red;
+    private ResourceDictionary? _appliedThemeResources;
 
     public event Action<ThemeName>? ThemeChanged;
 
@@ -58,13 +59,13 @@ public sealed class ThemeService : IThemeService
         try
         {
             var resources = GetThemeResources();
-            var appResources = Application.Current.Resources;
+            var mergedDictionaries = Application.Current.Resources.MergedDictionaries;
 
-            // Update Mica/Acrylic backdrop
-            if (Application.Current is App app)
-            {
-                // Theme will be applied via resource dictionary
-            }
+            if (_appliedThemeResources is not null)
+                mergedDictionaries.Remove(_appliedThemeResources);
+
+            mergedDictionaries.Add(resources);
+            _appliedThemeResources = resources;
 
             _logger.LogInformation("Theme changed to {Theme}", theme);
         }

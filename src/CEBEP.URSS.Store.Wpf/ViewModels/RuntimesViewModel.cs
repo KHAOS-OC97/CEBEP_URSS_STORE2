@@ -62,7 +62,7 @@ public partial class RuntimesViewModel : ObservableObject
         Packages.Clear();
         foreach (var pkg in CEBEP.URSS.Store.Core.Models.PackageCatalog.All)
         {
-            Packages.Add(new PackageViewModel(pkg, _packageInstaller, this));
+            Packages.Add(new PackageViewModel(pkg, _packageInstaller, InstallPackageAsync));
         }
     }
 
@@ -115,7 +115,7 @@ public partial class RuntimesViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ReinstallProfileAsync()
+    public async Task ReinstallProfileAsync()
     {
         var profile = await _profileService.GetProfileAsync(TargetPath);
         if (profile.Count == 0) return;
@@ -209,13 +209,13 @@ public partial class PackageViewModel : ObservableObject
 {
     public CEBEP.URSS.Store.Core.Models.Package Package { get; }
     private readonly CEBEP.URSS.Store.Core.Runtimes.IPackageInstallerService _installer;
-    private readonly RuntimesViewModel _parent;
+    private readonly Func<CEBEP.URSS.Store.Core.Models.Package, Task> _installAction;
 
-    public PackageViewModel(CEBEP.URSS.Store.Core.Models.Package package, CEBEP.URSS.Store.Core.Runtimes.IPackageInstallerService installer, RuntimesViewModel parent)
+    public PackageViewModel(CEBEP.URSS.Store.Core.Models.Package package, CEBEP.URSS.Store.Core.Runtimes.IPackageInstallerService installer, Func<CEBEP.URSS.Store.Core.Models.Package, Task> installAction)
     {
         Package = package;
         _installer = installer;
-        _parent = parent;
+        _installAction = installAction;
     }
 
     [ObservableProperty]
@@ -249,6 +249,6 @@ public partial class PackageViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallAsync()
     {
-        await _parent.InstallPackageAsync(Package);
+        await _installAction(Package);
     }
 }

@@ -20,6 +20,16 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Styles/ControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <DataTemplate DataType="{x:Type vm:HomeViewModel}"><views:HomeView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RuntimesViewModel}"><views:RuntimesView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:EssentialsViewModel}"><views:EssentialsView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CleanupViewModel}"><views:CleanupView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:OptimizeViewModel}"><views:OptimizeView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:DebloatViewModel}"><views:DebloatView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MonitorViewModel}"><views:MonitorView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:GamesViewModel}"><views:GamesView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ToolsViewModel}"><views:ToolsView /></DataTemplate>
+
         </ResourceDictionary>
     </Window.Resources>
 
@@ -67,7 +77,7 @@
                             <ItemsControl ItemsSource="{Binding NavigationItems}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Content="{Binding Label}"
+                                        <Button Content="{Binding}"
                                                 Tag="{Binding Key}"
                                                 Style="{StaticResource NavButtonStyle}"
                                                 Click="NavButton_Click"

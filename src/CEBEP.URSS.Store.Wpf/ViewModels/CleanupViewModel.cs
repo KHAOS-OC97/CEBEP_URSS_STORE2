@@ -18,6 +18,9 @@ public partial class CleanupViewModel : ObservableObject
     private readonly IDialogService _dialogService;
     private readonly IFileOperationsService _fileOps;
 
+    internal ILogger<CleanupViewModel> Logger => _logger;
+    internal IDialogService DialogService => _dialogService;
+
     [ObservableProperty]
     private ObservableCollection<CleanupTargetViewModel> _targets = new();
 
@@ -211,7 +214,7 @@ public partial class CleanupTargetViewModel : ObservableObject
     {
         if (_parent.IsCleaning) return;
 
-        var confirm = await _parent._dialogService.ShowConfirmAsync(
+        var confirm = await _parent.DialogService.ShowConfirmAsync(
             $"Limpar {Target.Title}",
             $"{Target.Path}\n\n{Target.Warning}\n\nSerão liberados até {SizeText}.\nApagar o conteúdo?",
             "Apagar", "Cancelar");
@@ -229,7 +232,7 @@ public partial class CleanupTargetViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            _parent._logger.LogError(ex, "Failed to clean {Target}", Target.Title);
+            _parent.Logger.LogError(ex, "Failed to clean {Target}", Target.Title);
             _parent.StatusText = $"Erro: {ex.Message}";
         }
         finally

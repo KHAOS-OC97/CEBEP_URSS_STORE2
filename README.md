@@ -2,7 +2,7 @@
 
 > **Windows launcher, runtime manager and maintenance tools for gamers and power users.**
 
-Modern rewrite of the original PowerShell/WPF application in **C# + WinUI 3** with Fluent Design, MVVM architecture, and MSIX packaging.
+Modern rewrite of the original PowerShell/WPF application in **C# + WPF (.NET 8)** with a Fluent-inspired interface and MVVM architecture.
 
 ## ✨ Features
 
@@ -73,78 +73,93 @@ Adapted from [Win11Debloat](https://github.com/Raphire/Win11Debloat) (MIT)
 ## 🏗️ Architecture
 
 ```
-CEBEP.URSS.Store/
+CEBEP_URSS_STORE2/
 ├── src/
-│   ├── CEBEP.URSS.Store.Core/      # Business logic, models, services
-│   │   ├── Models/                 # Package, Hardware, Cleanup, etc.
-│   │   ├── Runtimes/               # Package installation engine
-│   │   ├── Essentials/             # Third-party app installers
-│   │   ├── Cleanup/                # Disk cleanup services
-│   │   ├── Optimize/               # System optimization
-│   │   ├── Debloat/                # Registry/app debloat
-│   │   ├── Monitor/                # Hardware monitoring
-│   │   ├── Tools/                  # Utility tools
-│   │   ├── Security/               # Update signature verification
-│   │   └── Infrastructure/         # Settings, Files, Downloads
-│   ├── CEBEP.URSS.Store.UI/        # WinUI 3 App (MVVM)
-│   │   ├── ViewModels/             # Page ViewModels
-│   │   ├── Views/Pages/            # XAML Pages
-│   │   ├── Services/               # Navigation, Theme, Localization
-│   │   ├── Converters/             # Value converters
-│   │   └── Styles/                 # Theme, Control styles
-│   └── CEBEP.URSS.Store.Installer/ # MSIX Packaging
-├── .github/workflows/              # CI/CD (Build, Test, Package, Release)
-├── assets/                         # Icons, textures
-└── docs/                           # Documentation
+│   ├── CEBEP.URSS.Store.Core/      # Business logic, models and services
+│   ├── CEBEP.URSS.Store.Wpf/       # Main WPF desktop application
+│   │   ├── Views/                  # WPF pages
+│   │   ├── ViewModels/             # MVVM view models
+│   │   ├── Services/               # Navigation, theme and localization
+│   │   └── Styles/                 # WPF themes and controls
+│   └── CEBEP.URSS.Store.Installer/ # Separate MSIX packaging project
+├── .github/workflows/              # Windows build and publish
+└── build-and-run.ps1               # Local Windows x64 build
 ```
 
 ## 🛠️ Tech Stack
 
 | Layer | Technology |
 |-------|------------|
-| **UI** | WinUI 3 (Windows App SDK 1.6+) |
+| **UI** | WPF (.NET 8) |
 | **Architecture** | MVVM (CommunityToolkit.Mvvm) |
 | **DI** | Microsoft.Extensions.DependencyInjection |
-| **Packaging** | MSIX (Windows App SDK) |
-| **Distribution** | GitHub Releases + winget + Microsoft Store |
+| **Packaging** | MSIX project (separate packaging step) |
+| **Distribution** | GitHub Releases (portable ZIP + standalone EXE) |
 | **CI/CD** | GitHub Actions |
-| **Languages** | C# 12, .NET 9, XAML |
+| **Languages** | C# 12, .NET 8, XAML |
 | **Design** | Fluent Design (Mica, Acrylic, Reveal) |
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 - **Windows 10 19041+** or **Windows 11**
-- **Visual Studio 2022 17.8+** with "Universal Windows Platform development" workload
-- **.NET 9 SDK**
-- **Windows App SDK 1.6+**
+- **.NET 8 SDK** (Visual Studio 2022 is optional for command-line builds)
 
 ### Build
 ```bash
 # Clone
-git clone https://github.com/KHAOS-OC97/CEBEP_URSS_STORE.git
-cd CEBEP_URSS_STORE
+git clone https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2.git
+cd CEBEP_URSS_STORE2
 
 # Open in Visual Studio
 # Or build from CLI:
-dotnet restore CEBEP.URSS.Store.sln
-dotnet build CEBEP.URSS.Store.sln -c Release -p:Platform=x64
+dotnet restore src/CEBEP.URSS.Store.Wpf/CEBEP.URSS.Store.Wpf.csproj
+dotnet build src/CEBEP.URSS.Store.Wpf/CEBEP.URSS.Store.Wpf.csproj -c Release -p:Platform=x64
 
 # Run
-dotnet run --project src/CEBEP.URSS.Store.UI/CEBEP.URSS.Store.UI.csproj -c Release -p:Platform=x64
+dotnet run --project src/CEBEP.URSS.Store.Wpf/CEBEP.URSS.Store.Wpf.csproj -c Release -p:Platform=x64
 ```
 
-### Package (MSIX)
-```bash
-dotnet publish src/CEBEP.URSS.Store.Installer/CEBEP.URSS.Store.Installer.wapproj \
-  -c Release -r win10-x64 --self-contained true \
-  -p:Platform=x64 -p:AppxPackageDir="artifacts/" -p:AppxBundle=Always
+### Publish portable build (Windows x64)
+```powershell
+.\build-and-run.ps1
+# Publish and launch immediately:
+.\build-and-run.ps1 -Run
 ```
 
-### Install
-- **winget**: `winget install CEBEP.URSS.Store`
-- **GitHub Releases**: Download `.msixbundle` + `.appinstaller`
-- **Microsoft Store**: Search "CEBEP URSS Store"
+The build creates a complete self-contained folder, a portable ZIP and (in the default self-contained mode) a single-file Windows x64 executable. The MSIX project remains separate from this distribution flow.
+
+## Download portátil (Windows x64)
+
+Para gerar a distribuição local, execute:
+
+```powershell
+.\build-and-run.ps1
+```
+
+O script cria:
+- `artifacts/CEBEP-URSS-Store-win-x64/` — pasta completa do aplicativo.
+- `artifacts/CEBEP-URSS-Store-win-x64.zip` — pacote portátil completo, com as DLLs necessárias.
+- `artifacts/CEBEP-URSS-Store-win-x64.exe` — executável único self-contained, para baixar e executar sem extrair a pasta de DLLs.
+
+**Downloads permanentes:** [Abrir Releases](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/releases). Depois da primeira publicação, os links da versão estável mais recente ficam disponíveis em:
+- [ZIP portátil mais recente](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/releases/latest/download/CEBEP-URSS-Store-win-x64.zip)
+- [EXE único mais recente](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/releases/latest/download/CEBEP-URSS-Store-win-x64.exe)
+
+### Publicar uma nova versão automaticamente
+
+Depois que a configuração de Releases estiver na branch `main`, cada nova versão deve receber uma tag exclusiva. Exemplo para a primeira versão:
+
+```powershell
+git checkout main
+git pull origin main
+git tag -a v1.0.0 -m "CEBEP URSS Store v1.0.0"
+git push origin v1.0.0
+```
+
+Troque `v1.0.0` pela próxima versão em cada publicação, por exemplo `v1.0.1` ou `v1.1.0`. Ao receber a tag `v*`, o GitHub Actions compila o aplicativo no Windows, gera o ZIP, o EXE único e os hashes SHA-256, e cria a Release com os três arquivos anexados. Tags com sufixo `-beta`, `-rc` etc. são publicadas como pré-lançamentos.
+
+O fluxo de Releases só será executado depois que este PR for integrado à `main`. A publicação depende de o runner Windows do GitHub Actions estar disponível e de a compilação terminar com sucesso. O pacote não possui assinatura Authenticode e ainda não é uma publicação do winget ou da Microsoft Store.
 
 ## 🔐 Security
 
@@ -175,8 +190,8 @@ Third-party components retain their original licenses (MIT, GPL, AGPL, Closed).
 
 ## 📞 Support
 
-- **Issues**: [GitHub Issues](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE/discussions)
+- **Issues**: [GitHub Issues](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/discussions)
 
 ---
 

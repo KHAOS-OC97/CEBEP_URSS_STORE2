@@ -52,7 +52,14 @@ public partial class App : Application
         localizationService.Initialize();
 
         // Create main window
-        var window = new MainWindow();
+        var window = new CEBEP.URSS.Store.Wpf.Views.MainWindow();
         window.Show();
+    }
+    
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Host?.Dispose();
+        Host = null;
+        base.OnExit(e);
     }
 }

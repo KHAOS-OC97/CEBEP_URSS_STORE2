@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Optimize;
 using CEBEP.URSS.Store.Core.Models;
@@ -12,6 +13,8 @@ namespace CEBEP.URSS.Store.Wpf.ViewModels;
 public partial class OptimizeViewModel : ObservableObject
 {
     private readonly ILogger<OptimizeViewModel> _logger;
+
+    internal ILogger<OptimizeViewModel> Logger => _logger;
     private readonly IOptimizationService _optimizationService;
     private readonly IDialogService _dialogService;
 
@@ -160,7 +163,7 @@ public partial class OptimizeActionViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            _parent._logger.LogError(ex, "Failed to execute {Action}", _action.Title);
+            _parent.Logger.LogError(ex, "Failed to execute {Action}", _action.Title);
             _parent.StatusText = $"Erro: {ex.Message}";
         }
         finally

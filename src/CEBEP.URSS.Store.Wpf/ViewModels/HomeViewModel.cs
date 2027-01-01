@@ -52,11 +52,15 @@ public partial class HomeViewModel : ObservableObject
 
         try
         {
-            var (drives, gpus, usage) = await Task.WhenAll(
-                _hardwareService.GetDrivesAsync(),
-                _hardwareService.GetGpuInventoryAsync(),
-                _hardwareService.GetSystemUsageAsync()
-            );
+            var drivesTask = _hardwareService.GetDrivesAsync();
+            var gpusTask = _hardwareService.GetGpuInventoryAsync();
+            var usageTask = _hardwareService.GetSystemUsageAsync();
+
+            await Task.WhenAll(drivesTask, gpusTask, usageTask);
+
+            var drives = await drivesTask;
+            var gpus = await gpusTask;
+            var usage = await usageTask;
 
             Drives.Clear();
             foreach (var drive in drives)

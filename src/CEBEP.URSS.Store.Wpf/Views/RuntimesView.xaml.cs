@@ -41,8 +41,8 @@ public sealed partial class RuntimesView : UserControl
         }
     }
 
-    private void ReinstallProfile_Click(object sender, RoutedEventArgs e)
+    private async void ReinstallProfile_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel.ReinstallProfileAsync();
+        await ViewModel.ReinstallProfileAsync();
     }
 }

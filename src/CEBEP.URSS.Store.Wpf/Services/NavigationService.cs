@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using CEBEP.URSS.Store.Wpf.ViewModels;
 
 namespace CEBEP.URSS.Store.Wpf.Services;
@@ -19,7 +20,7 @@ public partial class NavigationService : ObservableObject, INavigationService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly Stack<string> _navigationStack = new();
-    private string _currentPage = "home";
+    private string _currentPage = string.Empty;
 
     public event Action<string>? Navigated;
 

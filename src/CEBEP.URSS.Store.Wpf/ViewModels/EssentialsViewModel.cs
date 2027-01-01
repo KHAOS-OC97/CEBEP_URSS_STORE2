@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -73,6 +74,9 @@ public partial class EssentialViewModel : ObservableObject
     public string Description => _app.Description;
     public string Version => _app.Version;
     public string License => _app.License;
+    public string VersionAndLicense => $"{Version} · {License}";
+    public string PrimaryActionText => IsInstalled ? "Desinstalar" : "Instalar";
+    public ICommand PrimaryActionCommand => IsInstalled ? UninstallCommand : InstallCommand;
     public string SourceUrl => _app.SourceUrl;
     public bool RequiresAdmin => _app.RequiresAdmin;
 
@@ -87,6 +91,14 @@ public partial class EssentialViewModel : ObservableObject
 
     public string StateText => IsInstalled ? "Instalado" : (RequiresAdmin ? "Requer admin" : "Disponível");
     public string StateColor => IsInstalled ? "#2E9E5B" : (RequiresAdmin ? "#F5A524" : "#E2B45C");
+
+    partial void OnIsInstalledChanged(bool value)
+    {
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(StateColor));
+        OnPropertyChanged(nameof(PrimaryActionText));
+        OnPropertyChanged(nameof(PrimaryActionCommand));
+    }
 
     public async Task CheckInstalledAsync()
     {
