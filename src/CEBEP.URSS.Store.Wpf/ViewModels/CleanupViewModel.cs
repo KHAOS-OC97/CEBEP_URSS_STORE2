@@ -52,7 +52,7 @@ public partial class CleanupViewModel : ObservableObject
 
     private async void LoadTargets()
     {
-        var targets = await _cleanupService.GetTargetsAsync();
+        var targets = await Task.Run(() => _cleanupService.GetTargetsAsync());
         Targets.Clear();
         foreach (var target in targets)
         {
@@ -74,14 +74,14 @@ public partial class CleanupViewModel : ObservableObject
             long total = 0;
             foreach (var target in Targets)
             {
-                var size = await _fileOps.GetDirectorySizeAsync(target.Target.Path);
+                var size = await Task.Run(() => _fileOps.GetDirectorySizeAsync(target.Target.Path));
                 target.SizeBytes = size;
                 target.SizeText = _fileOps.FormatBytes(size);
                 total += size;
             }
 
             // Lixeira
-            var recycleSize = await _cleanupService.GetRecycleBinSizeAsync();
+            var recycleSize = await Task.Run(() => _cleanupService.GetRecycleBinSizeAsync());
             total += recycleSize;
 
             TotalAnalyzedBytes = total;
@@ -115,10 +115,11 @@ public partial class CleanupViewModel : ObservableObject
 
         try
         {
-            var result = await _cleanupService.CleanAllAsync(new Progress<CleanupProgress>(p =>
+            var progress = new Progress<CleanupProgress>(p =>
             {
                 StatusText = $"{p.CurrentTarget}: {_fileOps.FormatBytes(p.BytesFreed)} liberados ({p.TargetsCompleted}/{p.TotalTargets})";
-            }));
+            });
+            var result = await Task.Run(() => _cleanupService.CleanAllAsync(progress));
 
             StatusText = result.Message;
             await _dialogService.ShowMessageAsync("Limpeza concluída", result.Message);
@@ -140,7 +141,7 @@ public partial class CleanupViewModel : ObservableObject
     [RelayCommand]
     private async Task EmptyRecycleBinAsync()
     {
-        var size = await _cleanupService.GetRecycleBinSizeAsync();
+        var size = await Task.Run(() => _cleanupService.GetRecycleBinSizeAsync());
         if (size == 0)
         {
             StatusText = "Lixeira já está vazia";
@@ -156,7 +157,7 @@ public partial class CleanupViewModel : ObservableObject
 
         try
         {
-            await _cleanupService.EmptyRecycleBinAsync();
+            await Task.Run(() => _cleanupService.EmptyRecycleBinAsync());
             StatusText = "Lixeira esvaziada";
             await _dialogService.ShowMessageAsync("Sucesso", "Lixeira esvaziada com sucesso");
         }
@@ -205,7 +206,7 @@ public partial class CleanupTargetViewModel : ObservableObject
     {
         if (_parent.IsAnalyzing || _parent.IsCleaning) return;
 
-        SizeBytes = await _fileOps.GetDirectorySizeAsync(Target.Path);
+        SizeBytes = await Task.Run(() => _fileOps.GetDirectorySizeAsync(Target.Path));
         SizeText = _fileOps.FormatBytes(SizeBytes);
     }
 
@@ -225,7 +226,7 @@ public partial class CleanupTargetViewModel : ObservableObject
 
         try
         {
-            var result = await _cleanupService.CleanAsync(Target.Id);
+            var result = await Task.Run(() => _cleanupService.CleanAsync(Target.Id));
             SizeBytes = 0;
             SizeText = _fileOps.FormatBytes(0);
             _parent.StatusText = result.Message;
