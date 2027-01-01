@@ -75,11 +75,11 @@ public partial class MainViewModel : ObservableObject
             new("runtimes", "Runtimes", "\uE896", 1),
             new("essentials", "Essenciais", "\uE71D", 2),
             new("cleanup", "Limpeza", "\uE74D", 3),
+            new("debloat", "Faxina CEBEP", "★", 4),
             new("optimize", "Otimização", "\uE713", 4),
             new("monitor", "Monitor", "\uE9D9", 5),
             new("games", "Jogos", "\uE7FC", 6),
-            new("tools", "Ferramentas", "\uE90F", 7)
-            new("debloat", "Faxina CEBEP", "★", 8),
+            new("tools", "Ferramentas", "\uE90F", 7),
         };
     }
 
