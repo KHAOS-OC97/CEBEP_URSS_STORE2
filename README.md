@@ -129,10 +129,21 @@ dotnet run --project src/CEBEP.URSS.Store.Wpf/CEBEP.URSS.Store.Wpf.csproj -c Rel
 
 The self-contained application is written to `artifacts/CEBEP-URSS-Store-win-x64`. It can also be downloaded from the GitHub Actions artifact named `CEBEP-URSS-Store-win-x64`. The MSIX project remains separate from the portable CI build.
 
-## Install
-- **winget**: `winget install CEBEP.URSS.Store`
-- **GitHub Releases**: Download `.msixbundle` + `.appinstaller`
-- **Microsoft Store**: Search "CEBEP URSS Store"
+## Download portátil (Windows x64)
+
+Para gerar a distribuição local, execute:
+
+```powershell
+.\build-and-run.ps1
+```
+
+O script cria:
+- `artifacts/CEBEP-URSS-Store-win-x64/` — pasta completa do aplicativo.
+- `artifacts/CEBEP-URSS-Store-win-x64.zip` — pacote portátil para compartilhar.
+
+Extraia o ZIP inteiro e execute `CEBEP.URSS.Store.Wpf.exe`. Não copie o EXE sozinho. A publicação padrão é self-contained e inclui os arquivos necessários do .NET.
+
+Quando o GitHub Actions completar uma execução Windows com sucesso, o artefato `CEBEP-URSS-Store-win-x64` ficará disponível na página **Actions** por 30 dias. Ainda não há uma release pública/assinada nem publicação no winget ou Microsoft Store.
 
 ## 🔐 Security
 
