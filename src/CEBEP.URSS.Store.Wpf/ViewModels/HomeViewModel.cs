@@ -52,9 +52,11 @@ public partial class HomeViewModel : ObservableObject
 
         try
         {
-            var drivesTask = _hardwareService.GetDrivesAsync();
-            var gpusTask = _hardwareService.GetGpuInventoryAsync();
-            var usageTask = _hardwareService.GetSystemUsageAsync();
+            // HardwareDetectionService usa WMI/DriveInfo síncronos. Execute fora da
+            // Dispatcher thread para a tela não congelar durante a leitura do hardware.
+            var drivesTask = Task.Run(() => _hardwareService.GetDrivesAsync());
+            var gpusTask = Task.Run(() => _hardwareService.GetGpuInventoryAsync());
+            var usageTask = Task.Run(() => _hardwareService.GetSystemUsageAsync());
 
             await Task.WhenAll(drivesTask, gpusTask, usageTask);
 
