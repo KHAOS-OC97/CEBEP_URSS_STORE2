@@ -241,8 +241,8 @@ public sealed class HardwareDetectionService : IHardwareDetectionService
             using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
             foreach (ManagementObject obj in searcher.Get())
             {
-                totalMemory = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024; // KB to bytes
-                availableMemory = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024; // KB to bytes
+                totalMemory = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0); // WMI already reports bytes
+                availableMemory = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024; // FreePhysicalMemory is KB
                 break;
             }
         }
@@ -273,8 +273,8 @@ public sealed class HardwareDetectionService : IHardwareDetectionService
             using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
             foreach (ManagementObject obj in searcher.Get())
             {
-                var total = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
-                var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024;
+                var total = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0); // bytes
+                var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024; // KB to bytes
                 if (total > 0)
                     memory = 100 - 100.0 * free / total;
                 break;
