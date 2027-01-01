@@ -33,10 +33,6 @@ jobs:
       - name: Install Windows App SDK workload
         run: dotnet workload install windows-app-sdk --skip-manifest-update || true
 
-      - name: Install Windows App SDK via winget (fallback)
-        run: |
-          winget install --id Microsoft.WindowsAppSDK -e --accept-source-agreements --accept-package-agreements || true
-
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_FILE }}
 
@@ -67,10 +63,6 @@ jobs:
 
       - name: Install Windows App SDK workload
         run: dotnet workload install windows-app-sdk --skip-manifest-update || true
-
-      - name: Install Windows App SDK via winget (fallback)
-        run: |
-          winget install --id Microsoft.WindowsAppSDK -e --accept-source-agreements --accept-package-agreements || true
 
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_FILE }}
