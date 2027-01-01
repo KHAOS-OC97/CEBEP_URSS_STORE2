@@ -94,7 +94,7 @@ CEBEP_URSS_STORE2/
 | **Architecture** | MVVM (CommunityToolkit.Mvvm) |
 | **DI** | Microsoft.Extensions.DependencyInjection |
 | **Packaging** | MSIX project (separate packaging step) |
-| **Distribution** | Self-contained Windows x64 build artifact |
+| **Distribution** | GitHub Releases (portable ZIP + standalone EXE) |
 | **CI/CD** | GitHub Actions |
 | **Languages** | C# 12, .NET 8, XAML |
 | **Design** | Fluent Design (Mica, Acrylic, Reveal) |
@@ -127,7 +127,7 @@ dotnet run --project src/CEBEP.URSS.Store.Wpf/CEBEP.URSS.Store.Wpf.csproj -c Rel
 .\build-and-run.ps1 -Run
 ```
 
-The self-contained application is written to `artifacts/CEBEP-URSS-Store-win-x64`. It can also be downloaded from the GitHub Actions artifact named `CEBEP-URSS-Store-win-x64`. The MSIX project remains separate from the portable CI build.
+The build creates a complete self-contained folder, a portable ZIP and (in the default self-contained mode) a single-file Windows x64 executable. The MSIX project remains separate from this distribution flow.
 
 ## Download portátil (Windows x64)
 
@@ -139,11 +139,27 @@ Para gerar a distribuição local, execute:
 
 O script cria:
 - `artifacts/CEBEP-URSS-Store-win-x64/` — pasta completa do aplicativo.
-- `artifacts/CEBEP-URSS-Store-win-x64.zip` — pacote portátil para compartilhar.
+- `artifacts/CEBEP-URSS-Store-win-x64.zip` — pacote portátil completo, com as DLLs necessárias.
+- `artifacts/CEBEP-URSS-Store-win-x64.exe` — executável único self-contained, para baixar e executar sem extrair a pasta de DLLs.
 
-Extraia o ZIP inteiro e execute `CEBEP.URSS.Store.Wpf.exe`. Não copie o EXE sozinho. A publicação padrão é self-contained e inclui os arquivos necessários do .NET.
+**Downloads permanentes:** [Abrir Releases](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/releases). Depois da primeira publicação, os links da versão estável mais recente ficam disponíveis em:
+- [ZIP portátil mais recente](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/releases/latest/download/CEBEP-URSS-Store-win-x64.zip)
+- [EXE único mais recente](https://github.com/KHAOS-OC97/CEBEP_URSS_STORE2/releases/latest/download/CEBEP-URSS-Store-win-x64.exe)
 
-Quando o GitHub Actions completar uma execução Windows com sucesso, o artefato `CEBEP-URSS-Store-win-x64` ficará disponível na página **Actions** por 30 dias. Ainda não há uma release pública/assinada nem publicação no winget ou Microsoft Store.
+### Publicar uma nova versão automaticamente
+
+Depois que a configuração de Releases estiver na branch `main`, cada nova versão deve receber uma tag exclusiva. Exemplo para a primeira versão:
+
+```powershell
+git checkout main
+git pull origin main
+git tag -a v1.0.0 -m "CEBEP URSS Store v1.0.0"
+git push origin v1.0.0
+```
+
+Troque `v1.0.0` pela próxima versão em cada publicação, por exemplo `v1.0.1` ou `v1.1.0`. Ao receber a tag `v*`, o GitHub Actions compila o aplicativo no Windows, gera o ZIP, o EXE único e os hashes SHA-256, e cria a Release com os três arquivos anexados. Tags com sufixo `-beta`, `-rc` etc. são publicadas como pré-lançamentos.
+
+O fluxo de Releases só será executado depois que este PR for integrado à `main`. A publicação depende de o runner Windows do GitHub Actions estar disponível e de a compilação terminar com sucesso. O pacote não possui assinatura Authenticode e ainda não é uma publicação do winget ou da Microsoft Store.
 
 ## 🔐 Security
 
