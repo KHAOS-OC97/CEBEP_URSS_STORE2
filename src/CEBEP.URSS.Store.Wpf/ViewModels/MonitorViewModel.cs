@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using CEBEP.URSS.Store.Core.Monitor;
@@ -79,13 +80,19 @@ public partial class MonitorViewModel : ObservableObject
     {
         try
         {
-            var (metrics, gpu, network, drives, specs) = await Task.WhenAll(
-                _monitorService.GetCurrentMetricsAsync(),
-                _monitorService.GetGpuMetricsAsync(),
-                _monitorService.GetNetworkMetricsAsync(),
-                _monitorService.GetDriveHealthAsync(),
-                _monitorService.GetPcSpecsAsync()
-            );
+            var metricsTask = _monitorService.GetCurrentMetricsAsync();
+            var gpuTask = _monitorService.GetGpuMetricsAsync();
+            var networkTask = _monitorService.GetNetworkMetricsAsync();
+            var drivesTask = _monitorService.GetDriveHealthAsync();
+            var specsTask = _monitorService.GetPcSpecsAsync();
+
+            await Task.WhenAll(metricsTask, gpuTask, networkTask, drivesTask, specsTask);
+
+            var metrics = await metricsTask;
+            var gpu = await gpuTask;
+            var network = await networkTask;
+            var drives = await drivesTask;
+            var specs = await specsTask;
 
             UpdateMetrics(metrics);
             UpdateGpu(gpu);
@@ -138,10 +145,13 @@ public partial class MonitorViewModel : ObservableObject
     {
         try
         {
-            var (mem, cpu) = await Task.WhenAll(
-                _monitorService.GetTopProcessesByMemoryAsync(10),
-                _monitorService.GetTopProcessesByCpuAsync(10)
-            );
+            var memoryTask = _monitorService.GetTopProcessesByMemoryAsync(10);
+            var cpuTask = _monitorService.GetTopProcessesByCpuAsync(10);
+
+            await Task.WhenAll(memoryTask, cpuTask);
+
+            var mem = await memoryTask;
+            var cpu = await cpuTask;
 
             TopMemoryProcesses.Clear();
             foreach (var p in mem) TopMemoryProcesses.Add(p);
