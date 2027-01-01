@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Management;
 using System.Net.NetworkInformation;
 using System.Text.Json;
@@ -85,8 +86,8 @@ public record ProcessInfo(
 public sealed class MonitorService : IMonitorService
 {
     private readonly ILogger<MonitorService> _logger;
-    private readonly SystemMetrics? _lastMetrics;
-    private Timer? _monitorTimer;
+    private readonly object _networkSync = new();
+    private CancellationTokenSource? _monitorCts;
     private NetworkMetrics _lastNetworkMetrics;
     private DateTime _lastNetworkTime;
 
@@ -97,54 +98,58 @@ public sealed class MonitorService : IMonitorService
         _lastNetworkTime = DateTime.UtcNow;
     }
 
-    public async Task<SystemMetrics> GetCurrentMetricsAsync()
+
+    public Task<SystemMetrics> GetCurrentMetricsAsync()
     {
-        double cpu = 0, memory = 0, disk = 0;
-        long memUsed = 0, memTotal = 0, diskUsed = 0, diskTotal = 0;
-
-        try
+        // WMI é síncrono. A consulta roda no ThreadPool para nunca bloquear a Dispatcher.
+        return Task.Run(() =>
         {
-            // CPU
-            using var cpuSearcher = new ManagementObjectSearcher("SELECT LoadPercentage FROM Win32_Processor");
-            foreach (ManagementObject obj in cpuSearcher.Get())
-            {
-                cpu = Convert.ToDouble(obj["LoadPercentage"] ?? 0);
-                break;
-            }
-        }
-        catch { }
+            double cpu = 0, memory = 0, disk = 0;
+            long memUsed = 0, memTotal = 0, diskUsed = 0, diskTotal = 0;
 
-        try
-        {
-            // Memory
-            using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
-            foreach (ManagementObject obj in searcher.Get())
+            try
             {
-                memTotal = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
-                var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024;
-                memUsed = memTotal - free;
-                memory = memTotal > 0 ? 100.0 * memUsed / memTotal : 0;
-                break;
+                using var searcher = new ManagementObjectSearcher("SELECT LoadPercentage FROM Win32_Processor");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    cpu = Convert.ToDouble(obj["LoadPercentage"] ?? 0);
+                    break;
+                }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "CPU metric unavailable"); }
 
-        try
-        {
-            // Disk (system drive)
-            var sysDrive = Path.GetPathRoot(Environment.SystemDirectory);
-            var drive = System.IO.DriveInfo.GetDrives().FirstOrDefault(d => d.Name.Equals(sysDrive, StringComparison.OrdinalIgnoreCase));
-            if (drive != null && drive.IsReady && drive.TotalSize > 0)
+            try
             {
-                diskTotal = drive.TotalSize;
-                diskUsed = drive.TotalSize - drive.AvailableFreeSpace;
-                disk = 100.0 * diskUsed / diskTotal;
+                using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    memTotal = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
+                    var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024;
+                    memUsed = Math.Max(0, memTotal - free);
+                    memory = memTotal > 0 ? 100.0 * memUsed / memTotal : 0;
+                    break;
+                }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "Memory metric unavailable"); }
 
-        return new SystemMetrics(cpu, memory, disk, memUsed, memTotal, diskUsed, diskTotal, DateTime.Now);
+            try
+            {
+                var systemDrive = Path.GetPathRoot(Environment.SystemDirectory);
+                var drive = DriveInfo.GetDrives().FirstOrDefault(d =>
+                    d.Name.Equals(systemDrive, StringComparison.OrdinalIgnoreCase));
+                if (drive is { IsReady: true, TotalSize: > 0 })
+                {
+                    diskTotal = drive.TotalSize;
+                    diskUsed = drive.TotalSize - drive.AvailableFreeSpace;
+                    disk = 100.0 * diskUsed / diskTotal;
+                }
+            }
+            catch (Exception ex) { _logger.LogDebug(ex, "Disk metric unavailable"); }
+
+            return new SystemMetrics(cpu, memory, disk, memUsed, memTotal, diskUsed, diskTotal, DateTime.Now);
+        });
     }
+
 
     public async Task<GpuMetrics?> GetGpuMetricsAsync()
     {
@@ -158,260 +163,320 @@ public sealed class MonitorService : IMonitorService
                 RedirectStandardOutput = true,
                 CreateNoWindow = true
             };
-            var proc = Process.Start(psi);
-            var output = await proc!.StandardOutput.ReadToEndAsync();
-            await proc.WaitForExitAsync();
 
-            if (proc.ExitCode == 0 && !string.IsNullOrWhiteSpace(output))
+            using var process = Process.Start(psi);
+            if (process is not null)
             {
-                var parts = output.Trim().Split(',');
-                if (parts.Length >= 5)
+                var output = await process.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
+                await process.WaitForExitAsync().ConfigureAwait(false);
+                if (process.ExitCode == 0 && !string.IsNullOrWhiteSpace(output))
                 {
-                    return new GpuMetrics(
-                        int.Parse(parts[0].Trim()),
-                        int.Parse(parts[1].Trim()),
-                        int.Parse(parts[2].Trim()),
-                        int.Parse(parts[3].Trim()),
-                        parts[4].Trim()
-                    );
+                    var parts = output.Trim().Split(',');
+                    if (parts.Length >= 5 &&
+                        int.TryParse(parts[0].Trim(), out var temperature) &&
+                        int.TryParse(parts[1].Trim(), out var utilization) &&
+                        int.TryParse(parts[2].Trim(), out var memoryUsed) &&
+                        int.TryParse(parts[3].Trim(), out var memoryTotal))
+                    {
+                        return new GpuMetrics(temperature, utilization, memoryUsed, memoryTotal, parts[4].Trim());
+                    }
                 }
             }
         }
-        catch { }
-
-        // Fallback para AMD/Intel via WMI (limitado)
-        try
+        catch (Exception ex)
         {
-            using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_VideoController WHERE AdapterRAM > 0");
-            foreach (ManagementObject obj in searcher.Get())
-            {
-                var name = obj["Name"]?.ToString() ?? "GPU";
-                return new GpuMetrics(0, 0, 0, Convert.ToInt32(obj["AdapterRAM"] ?? 0), name);
-            }
+            _logger.LogDebug(ex, "nvidia-smi unavailable; using WMI fallback");
         }
-        catch { }
 
-        return null;
+        // Fallback WMI também fica fora da thread visual.
+        return await Task.Run<GpuMetrics?>(() =>
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(
+                    "SELECT Name, AdapterRAM FROM Win32_VideoController WHERE AdapterRAM > 0");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    var name = obj["Name"]?.ToString() ?? "GPU";
+                    var memory = Convert.ToInt64(obj["AdapterRAM"] ?? 0);
+                    return new GpuMetrics(0, 0, 0, (int)Math.Min(int.MaxValue, memory), name);
+                }
+            }
+            catch (Exception ex) { _logger.LogDebug(ex, "GPU WMI fallback unavailable"); }
+            return null;
+        }).ConfigureAwait(false);
     }
 
-    public async Task<NetworkMetrics> GetNetworkMetricsAsync()
-    {
-        long totalReceived = 0, totalSent = 0;
 
-        try
+    public Task<NetworkMetrics> GetNetworkMetricsAsync()
+    {
+        return Task.Run(() =>
         {
-            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            long totalReceived = 0, totalSent = 0;
+            try
             {
-                if (ni.OperationalStatus == OperationalStatus.Up && ni.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
                 {
-                    var stats = ni.GetIPv4Statistics();
+                    if (network.OperationalStatus != OperationalStatus.Up ||
+                        network.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                        continue;
+
+                    var stats = network.GetIPv4Statistics();
                     totalReceived += stats.BytesReceived;
                     totalSent += stats.BytesSent;
                 }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "Network counters unavailable"); }
 
-        var now = DateTime.UtcNow;
-        var elapsed = (now - _lastNetworkTime).TotalSeconds;
-        double recvPerSec = 0, sentPerSec = 0;
+            lock (_networkSync)
+            {
+                var now = DateTime.UtcNow;
+                var elapsed = (now - _lastNetworkTime).TotalSeconds;
+                var receivedPerSecond = elapsed > 0
+                    ? Math.Max(0, (long)((totalReceived - _lastNetworkMetrics.BytesReceived) / elapsed)) : 0;
+                var sentPerSecond = elapsed > 0
+                    ? Math.Max(0, (long)((totalSent - _lastNetworkMetrics.BytesSent) / elapsed)) : 0;
 
-        if (elapsed > 0 && _lastNetworkTime != default)
-        {
-            recvPerSec = (totalReceived - _lastNetworkMetrics.BytesReceived) / elapsed;
-            sentPerSec = (totalSent - _lastNetworkMetrics.BytesSent) / elapsed;
-        }
-
-        var metrics = new NetworkMetrics(totalReceived, totalSent, (long)recvPerSec, (long)sentPerSec);
-        _lastNetworkMetrics = metrics;
-        _lastNetworkTime = now;
-
-        return metrics;
+                var metrics = new NetworkMetrics(totalReceived, totalSent, receivedPerSecond, sentPerSecond);
+                _lastNetworkMetrics = metrics;
+                _lastNetworkTime = now;
+                return metrics;
+            }
+        });
     }
 
-    public async Task<DriveHealth[]> GetDriveHealthAsync()
+
+    public Task<DriveHealth[]> GetDriveHealthAsync()
     {
-        var drives = new List<DriveHealth>();
-
-        try
+        return Task.Run(() =>
         {
-            using var searcher = new ManagementObjectSearcher("SELECT * FROM MSFT_PhysicalDisk");
-            foreach (ManagementObject obj in searcher.Get())
+            var drives = new List<DriveHealth>();
+            try
             {
-                try
+                using var searcher = new ManagementObjectSearcher("SELECT * FROM MSFT_PhysicalDisk");
+                foreach (ManagementObject obj in searcher.Get())
                 {
-                    var model = obj["FriendlyName"]?.ToString() ?? "Desconhecido";
-                    var serial = obj["SerialNumber"]?.ToString() ?? "";
-                    var mediaType = obj["MediaType"]?.ToString() ?? "";
-                    var size = Convert.ToInt64(obj["Size"] ?? 0);
-                    var temp = 0;
-                    var health = 100;
-                    var status = "OK";
-
-                    // Tentar obter temperatura e saúde via StorageReliabilityCounter
                     try
                     {
-                        var counterSearcher = new ManagementObjectSearcher($"SELECT * FROM MSStorageReliabilityCounter WHERE InstanceName = '{model}'");
-                        foreach (ManagementObject counter in counterSearcher.Get())
+                        var model = obj["FriendlyName"]?.ToString() ?? "Desconhecido";
+                        var serial = obj["SerialNumber"]?.ToString() ?? "";
+                        var mediaType = obj["MediaType"]?.ToString() ?? "";
+                        var size = Convert.ToInt64(obj["Size"] ?? 0);
+                        var temperature = 0;
+                        var health = 100;
+                        var status = "OK";
+                        try
                         {
-                            temp = Convert.ToInt32(counter["Temperature"] ?? 0);
-                            // Health não disponível diretamente
+                            using var counterSearcher = new ManagementObjectSearcher(
+                                $"SELECT Temperature FROM MSStorageReliabilityCounter WHERE InstanceName = '{model.Replace("'", "''")}'");
+                            foreach (ManagementObject counter in counterSearcher.Get())
+                                temperature = Convert.ToInt32(counter["Temperature"] ?? 0);
                         }
+                        catch (Exception ex) { _logger.LogDebug(ex, "Drive reliability counters unavailable for {Drive}", model); }
+
+                        drives.Add(new DriveHealth(model, serial, mediaType, size, temperature, health, status));
                     }
-                    catch { }
-
-                    drives.Add(new DriveHealth(model, serial, mediaType, size, temp, health, status));
+                    catch (Exception ex) { _logger.LogDebug(ex, "A physical drive entry could not be read"); }
                 }
-                catch { }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "Physical drive inventory unavailable"); }
 
-        return drives.ToArray();
+            return drives.ToArray();
+        });
     }
 
-    public async Task<PcSpecs> GetPcSpecsAsync()
+
+    public Task<PcSpecs> GetPcSpecsAsync()
     {
-        string cpuName = "Desconhecido", gpuName = "Desconhecido", gpuDriver = "Desconhecido";
-        int cpuCores = 0, cpuThreads = 0;
-        long totalMemory = 0;
-        string osVersion = Environment.OSVersion.Version.ToString();
-        string osBuild = Environment.OSVersion.Version.Build.ToString();
-        string motherboard = "Desconhecido", biosVersion = "Desconhecido";
-
-        try
+        return Task.Run(() =>
         {
-            using var searcher = new ManagementObjectSearcher("SELECT Name, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor");
-            foreach (ManagementObject obj in searcher.Get())
-            {
-                cpuName = obj["Name"]?.ToString()?.Trim() ?? "Desconhecido";
-                cpuCores = Convert.ToInt32(obj["NumberOfCores"] ?? 0);
-                cpuThreads = Convert.ToInt32(obj["NumberOfLogicalProcessors"] ?? 0);
-                break;
-            }
-        }
-        catch { }
+            string cpuName = "Desconhecido", gpuName = "Desconhecido", gpuDriver = "Desconhecido";
+            int cpuCores = 0, cpuThreads = 0;
+            long totalMemory = 0;
+            var osVersion = Environment.OSVersion.Version.ToString();
+            var osBuild = Environment.OSVersion.Version.Build.ToString();
+            string motherboard = "Desconhecido", biosVersion = "Desconhecido";
 
-        try
-        {
-            using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory FROM Win32_OperatingSystem");
-            foreach (ManagementObject obj in searcher.Get())
+            try
             {
-                totalMemory = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
-                break;
+                using var searcher = new ManagementObjectSearcher(
+                    "SELECT Name, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    cpuName = obj["Name"]?.ToString()?.Trim() ?? cpuName;
+                    cpuCores = Convert.ToInt32(obj["NumberOfCores"] ?? 0);
+                    cpuThreads = Convert.ToInt32(obj["NumberOfLogicalProcessors"] ?? 0);
+                    break;
+                }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "CPU information unavailable"); }
 
-        try
-        {
-            using var searcher = new ManagementObjectSearcher("SELECT Name, DriverVersion FROM Win32_VideoController WHERE AdapterRAM > 0");
-            foreach (ManagementObject obj in searcher.Get())
+            try
             {
-                gpuName = obj["Name"]?.ToString()?.Trim() ?? "Desconhecido";
-                gpuDriver = obj["DriverVersion"]?.ToString()?.Trim() ?? "Desconhecido";
-                break;
+                using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory FROM Win32_OperatingSystem");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    totalMemory = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0);
+                    break;
+                }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "System memory information unavailable"); }
 
-        try
-        {
-            using var searcher = new ManagementObjectSearcher("SELECT Product, Manufacturer FROM Win32_BaseBoard");
-            foreach (ManagementObject obj in searcher.Get())
+            try
             {
-                motherboard = $"{obj["Manufacturer"]} {obj["Product"]}".Trim();
-                break;
+                using var searcher = new ManagementObjectSearcher(
+                    "SELECT Name, DriverVersion FROM Win32_VideoController WHERE AdapterRAM > 0");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    gpuName = obj["Name"]?.ToString()?.Trim() ?? gpuName;
+                    gpuDriver = obj["DriverVersion"]?.ToString()?.Trim() ?? gpuDriver;
+                    break;
+                }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "GPU information unavailable"); }
 
-        try
-        {
-            using var searcher = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion FROM Win32_BIOS");
-            foreach (ManagementObject obj in searcher.Get())
+            try
             {
-                biosVersion = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? "Desconhecido";
-                break;
+                using var searcher = new ManagementObjectSearcher("SELECT Product, Manufacturer FROM Win32_BaseBoard");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    motherboard = $"{obj["Manufacturer"]} {obj["Product"]}".Trim();
+                    break;
+                }
             }
-        }
-        catch { }
+            catch (Exception ex) { _logger.LogDebug(ex, "Motherboard information unavailable"); }
 
-        return new PcSpecs(cpuName, cpuCores, cpuThreads, totalMemory, gpuName, gpuDriver, osVersion, osBuild, motherboard, biosVersion);
+            try
+            {
+                using var searcher = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion FROM Win32_BIOS");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    biosVersion = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? biosVersion;
+                    break;
+                }
+            }
+            catch (Exception ex) { _logger.LogDebug(ex, "BIOS information unavailable"); }
+
+            return new PcSpecs(cpuName, cpuCores, cpuThreads, totalMemory, gpuName, gpuDriver,
+                osVersion, osBuild, motherboard, biosVersion);
+        });
     }
 
-    public async Task<IReadOnlyList<ProcessInfo>> GetTopProcessesByMemoryAsync(int count = 10)
-    {
-        var processes = new List<ProcessInfo>();
 
-        try
+    public Task<IReadOnlyList<ProcessInfo>> GetTopProcessesByMemoryAsync(int count = 10)
+    {
+        return Task.Run<IReadOnlyList<ProcessInfo>>(() =>
         {
-            foreach (var proc in Process.GetProcesses())
+            var processes = new List<ProcessInfo>();
+            foreach (var process in Process.GetProcesses())
             {
                 try
                 {
-                    var mem = proc.WorkingSet64;
-                    var cpu = proc.TotalProcessorTime.TotalMilliseconds;
-                    processes.Add(new ProcessInfo(
-                        proc.Id,
-                        proc.ProcessName,
-                        0, // CPU% requer amostragem
-                        mem,
-                        GetProcessOwner(proc.Id)
-                    ));
+                    using (process)
+                    {
+                        processes.Add(new ProcessInfo(
+                            process.Id,
+                            process.ProcessName,
+                            0,
+                            process.WorkingSet64,
+                            string.Empty));
+                    }
                 }
                 catch { }
             }
-        }
-        catch { }
 
-        return processes.OrderByDescending(p => p.MemoryBytes).Take(count).ToList();
+            return processes.OrderByDescending(p => p.MemoryBytes).Take(Math.Max(1, count)).ToArray();
+        });
     }
+
 
     public async Task<IReadOnlyList<ProcessInfo>> GetTopProcessesByCpuAsync(int count = 10)
     {
-        // Requer duas amostragens para calcular CPU%
-        // Simplificado: retorna por memória
-        return await GetTopProcessesByMemoryAsync(count);
+        // Amostra TotalProcessorTime duas vezes em vez de consultar GetOwner via WMI
+        // para cada processo (o antigo N+1 tornava a abertura do Monitor muito lenta).
+        var first = CaptureCpuSnapshot();
+        var started = Stopwatch.GetTimestamp();
+        await Task.Delay(350).ConfigureAwait(false);
+        var elapsedMs = Math.Max(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        var second = CaptureCpuSnapshot();
+
+        var result = new List<ProcessInfo>(second.Count);
+        foreach (var entry in second)
+        {
+            if (!first.TryGetValue(entry.Key, out var previous))
+                continue;
+
+            var cpuDeltaMs = Math.Max(0, (entry.Value.CpuTime - previous.CpuTime).TotalMilliseconds);
+            var cpuPercent = cpuDeltaMs / (elapsedMs * Math.Max(1, Environment.ProcessorCount)) * 100.0;
+            result.Add(new ProcessInfo(entry.Key, entry.Value.Name, Math.Clamp(cpuPercent, 0, 100),
+                entry.Value.MemoryBytes, string.Empty));
+        }
+
+        return result.OrderByDescending(p => p.CpuPercent).Take(Math.Max(1, count)).ToArray();
     }
 
-    private string GetProcessOwner(int processId)
+    private static Dictionary<int, (string Name, TimeSpan CpuTime, long MemoryBytes)> CaptureCpuSnapshot()
     {
-        try
+        var snapshot = new Dictionary<int, (string Name, TimeSpan CpuTime, long MemoryBytes)>();
+        foreach (var process in Process.GetProcesses())
         {
-            using var searcher = new ManagementObjectSearcher($"SELECT GetOwner FROM Win32_Process WHERE ProcessId = {processId}");
-            foreach (ManagementObject obj in searcher.Get())
+            try
             {
-                var outParams = obj.InvokeMethod("GetOwner", null) as ManagementBaseObject;
-                if (outParams != null)
-                {
-                    var user = outParams["User"]?.ToString() ?? "";
-                    var domain = outParams["Domain"]?.ToString() ?? "";
-                    return string.IsNullOrEmpty(domain) ? user : $"{domain}\\{user}";
-                }
+                using (process)
+                    snapshot[process.Id] = (process.ProcessName, process.TotalProcessorTime, process.WorkingSet64);
             }
+            catch { }
         }
-        catch { }
-        return "N/A";
+        return snapshot;
     }
+
 
     public void StartMonitoring(TimeSpan interval, Action<SystemMetrics> onMetrics)
     {
         StopMonitoring();
-        _monitorTimer = new Timer(async _ =>
-        {
-            try
-            {
-                var metrics = await GetCurrentMetricsAsync();
-                onMetrics(metrics);
-            }
-            catch { }
-        }, null, TimeSpan.Zero, interval);
+        var source = new CancellationTokenSource();
+        _monitorCts = source;
+        _ = MonitorLoopAsync(interval, onMetrics, source);
     }
+
+    private async Task MonitorLoopAsync(TimeSpan interval, Action<SystemMetrics> onMetrics,
+        CancellationTokenSource source)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(interval < TimeSpan.FromMilliseconds(500)
+                ? TimeSpan.FromMilliseconds(500) : interval);
+
+            while (!source.IsCancellationRequested)
+            {
+                var metrics = await GetCurrentMetricsAsync().ConfigureAwait(false);
+                if (source.IsCancellationRequested) break;
+                onMetrics(metrics);
+
+                if (!await timer.WaitForNextTickAsync(source.Token).ConfigureAwait(false))
+                    break;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { _logger.LogError(ex, "Monitor sampling stopped unexpectedly"); }
+        finally
+        {
+            if (ReferenceEquals(_monitorCts, source))
+                _monitorCts = null;
+            source.Dispose();
+        }
+    }
+
 
     public void StopMonitoring()
     {
-        _monitorTimer?.Dispose();
-        _monitorTimer = null;
+        var source = _monitorCts;
+        _monitorCts = null;
+        if (source is not null)
+        {
+            try { source.Cancel(); } catch (ObjectDisposedException) { }
+        }
+    }
+
     }
 }
