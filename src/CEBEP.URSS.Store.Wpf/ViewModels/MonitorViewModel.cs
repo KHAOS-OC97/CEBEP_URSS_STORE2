@@ -327,7 +327,7 @@ public partial class MonitorViewModel : ObservableObject
     {
         if (gpu != null)
         {
-            GpuInfo = $"{gpu.Name}: {gpu.Utilization}%  {gpu.Temperature}°C  VRAM: {FormatBytes(gpu.MemoryUsed)}/{FormatBytes(gpu.MemoryTotal)}";
+            GpuInfo = $"{gpu.Name}: {gpu.Utilization}%  {gpu.Temperature}°C  VRAM: {FormatBytes(gpu.MemoryUsed * 1024L * 1024L)}/{FormatBytes(gpu.MemoryTotal * 1024L * 1024L)}";
         }
     }
 
