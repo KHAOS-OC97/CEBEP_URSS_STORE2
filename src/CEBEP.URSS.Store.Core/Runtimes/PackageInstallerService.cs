@@ -227,9 +227,9 @@ public sealed class PackageInstallerService : IPackageInstallerService
                     p.PercentComplete,
                     $"Baixando {member.Name}: {p.BytesReceived / 1024.0 / 1024.0:N1} MB"
                 ));
-            }, cancellationToken);
+            }, cancellationToken).ConfigureAwait(false);
 
-            if (!_fileOps.VerifySha256Async(tempMember, member.Sha256).GetAwaiter().GetResult())
+            if (!await _fileOps.VerifySha256Async(tempMember, member.Sha256).ConfigureAwait(false))
                 throw new InvalidOperationException($"Falha de integridade SHA-256: {member.Name}. Nenhum arquivo deste pacote foi instalado.");
 
             var relative = string.IsNullOrWhiteSpace(package.Folder) ? member.Name : Path.Combine(package.Folder, member.Name);
