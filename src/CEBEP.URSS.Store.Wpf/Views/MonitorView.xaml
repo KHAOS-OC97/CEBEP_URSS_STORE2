@@ -29,11 +29,11 @@
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel>
-                                <StackPanel.Resources>
+                                <WrapPanel.Resources>
                                     <Style TargetType="Border">
                                         <Setter Property="Margin" Value="16,0,0,0" />
                                     </Style>
-                                </StackPanel.Resources>
+                                </WrapPanel.Resources>
                             </WrapPanel>
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -89,11 +89,11 @@
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <WrapPanel>
-                        <StackPanel.Resources>
+                        <WrapPanel.Resources>
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel.Resources>
+                        </WrapPanel.Resources>
                     </WrapPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -125,11 +125,11 @@
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <WrapPanel>
-                        <StackPanel.Resources>
+                        <WrapPanel.Resources>
                             <Style TargetType="Border">
                                 <Setter Property="Margin" Value="16,0,0,0" />
                             </Style>
-                        </StackPanel.Resources>
+                        </WrapPanel.Resources>
                     </WrapPanel>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
