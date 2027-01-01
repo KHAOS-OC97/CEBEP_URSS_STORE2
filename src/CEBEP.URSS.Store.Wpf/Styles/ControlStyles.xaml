@@ -93,7 +93,6 @@
         <Setter Property="Foreground" Value="White" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="16,9" />
-        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -244,7 +243,6 @@
         <Setter Property="Background" Value="{DynamicResource AppPanelBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
-        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="CaretBrush" Value="{DynamicResource AppGoldBrush}" />
@@ -261,7 +259,6 @@
         <Setter Property="Background" Value="{DynamicResource AppPanelBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
-        <Setter Property="CornerRadius" Value="6" />
     </Style>
 
     <!-- BoolToVisibilityConverter -->
