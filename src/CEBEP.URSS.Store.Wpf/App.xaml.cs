@@ -56,4 +56,11 @@ public partial class App : Application
         var window = new MainWindow();
         window.Show();
     }
+    
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Host?.Dispose();
+        Host = null;
+        base.OnExit(e);
+    }
 }
