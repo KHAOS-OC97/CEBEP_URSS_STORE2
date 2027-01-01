@@ -39,6 +39,8 @@ public partial class DebloatViewModel : ObservableObject
     [ObservableProperty]
     private string _statusText = "Pronto.";
 
+    public string SelectedCountText => $"{SelectedCount} ajuste(s) selecionado(s)";
+
     public bool HasOldFaxina => System.IO.File.Exists(System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CEBEP", "URSS Store", "faxina_backup.json"));
 
@@ -70,17 +72,40 @@ public partial class DebloatViewModel : ObservableObject
 
     private async void LoadItems()
     {
-        var items = await _debloatService.GetItemsAsync();
-
-        var grouped = items.GroupBy(i => i.Category).OrderBy(g => g.Key);
-        Categories.Clear();
-
-        foreach (var group in grouped)
+        try
         {
-            Categories.Add(new DebloatCategoryViewModel(group.Key, group.ToList(), this));
-        }
+            var items = await _debloatService.GetItemsAsync();
+            var grouped = items.GroupBy(i => i.Category).OrderBy(g => g.Key);
 
-        SelectedCategory = "Tudo";
+            Categories.Clear();
+            foreach (var group in grouped)
+            {
+                Categories.Add(new DebloatCategoryViewModel(group.Key, group.ToList(), this));
+            }
+
+            SelectedCategory = "Tudo";
+            ApplyFilters();
+            UpdateSelectedCount();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load Faxina CEBEP items");
+            StatusText = $"Erro ao carregar a Faxina CEBEP: {ex.Message}";
+        }
+    }
+
+    partial void OnSearchQueryChanged(string value) => ApplyFilters();
+
+    partial void OnSelectedCategoryChanged(string value) => ApplyFilters();
+
+    partial void OnSelectedCountChanged(int value) => OnPropertyChanged(nameof(SelectedCountText));
+
+    private void ApplyFilters()
+    {
+        foreach (var category in Categories)
+        {
+            category.ApplyFilter(SearchQuery, SelectedCategory);
+        }
     }
 
     public void UpdateSelectedCount()
