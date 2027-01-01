@@ -1,5 +1,8 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.IO;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -101,10 +104,37 @@ public partial class ToolsViewModel : ObservableObject
         ToolGroups.Add(systemGroup);
     }
 
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes >= 1L << 30) return $"{bytes / (double)(1L << 30):N1} GB";
+        if (bytes >= 1L << 20) return $"{bytes / (double)(1L << 20):N1} MB";
+        if (bytes >= 1L << 10) return $"{bytes / (double)(1L << 10):N1} KB";
+        return $"{bytes} B";
+    }
+
     // Implementações das ações
     private async Task ShowDiskMapAsync()
     {
-        StatusText = "Selecione uma pasta para analisar";
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = "Escolha a pasta para mapear" };
+        if (picker.ShowDialog() != true) return;
+
+        IsBusy = true;
+        StatusText = "Calculando o tamanho das pastas...";
+        try
+        {
+            var map = await Task.Run(() => _toolsService.GetDiskMapAsync(picker.FolderName));
+            var report = map.Count == 0
+                ? "Nenhuma subpasta encontrada ou acesso negado."
+                : string.Join(Environment.NewLine, map.Take(25).Select(x => $"{x.Key}  —  {FormatBytes(x.Value)}"));
+            await _dialogService.ShowMessageAsync("Mapa do disco", $"{picker.FolderName}{Environment.NewLine}{Environment.NewLine}{report}");
+            StatusText = $"Mapa concluído: {map.Count} pasta(s) analisadas";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to build disk map");
+            StatusText = $"Erro ao mapear disco: {ex.Message}";
+        }
+        finally { IsBusy = false; }
     }
 
     private async Task OrganizeDownloadsAsync(bool undo)
@@ -114,7 +144,7 @@ public partial class ToolsViewModel : ObservableObject
 
         try
         {
-            var count = await _toolsService.OrganizeDownloadsAsync(undo);
+            var count = await Task.Run(() => _toolsService.OrganizeDownloadsAsync(undo));
             StatusText = $"Organização {(undo ? "desfeita" : "concluída")}: {count} arquivo(s) movidos";
             await _dialogService.ShowMessageAsync("Sucesso", StatusText);
         }
@@ -131,32 +161,100 @@ public partial class ToolsViewModel : ObservableObject
 
     private async Task ShowUninstallAsync()
     {
-        StatusText = "Carregando programas...";
-        var programs = await _toolsService.GetInstalledProgramsAsync();
-        await _dialogService.ShowMessageAsync("Programas", $"{programs.Count} programas encontrados");
+        IsBusy = true;
+        StatusText = "Lendo programas instalados...";
+        try
+        {
+            var programs = await Task.Run(() => _toolsService.GetInstalledProgramsAsync());
+            if (programs.Count == 0)
+            {
+                await _dialogService.ShowMessageAsync("Programas instalados", "Nenhum programa compatível foi encontrado.");
+                return;
+            }
+
+            var listing = string.Join(Environment.NewLine, programs.Take(45).Select(p =>
+                $"• {p.Name}  {p.Version}".Trim()));
+            await _dialogService.ShowMessageAsync("Programas instalados",
+                $"{programs.Count} programa(s) encontrados. A lista abaixo mostra os primeiros 45:{Environment.NewLine}{Environment.NewLine}{listing}");
+
+            var name = await _dialogService.ShowInputAsync("Desinstalar programa",
+                "Digite o nome exato de um dos programas listados:");
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            var selected = programs.FirstOrDefault(p => p.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (selected is null || string.IsNullOrWhiteSpace(selected.UninstallString))
+            {
+                await _dialogService.ShowMessageAsync("Programa não encontrado", "Use o nome exato exibido na lista.");
+                return;
+            }
+
+            var confirmed = await _dialogService.ShowConfirmAsync("Confirmar desinstalação",
+                $"Deseja abrir o desinstalador de {selected.Name}?", "Desinstalar", "Cancelar");
+            if (!confirmed) return;
+
+            var started = await Task.Run(() => _toolsService.UninstallProgramAsync(selected.UninstallString));
+            StatusText = started ? $"Desinstalador aberto: {selected.Name}" : $"Não foi possível iniciar: {selected.Name}";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to list/uninstall programs");
+            StatusText = $"Erro: {ex.Message}";
+        }
+        finally { IsBusy = false; }
     }
 
     private async Task ShowStartupAsync()
     {
-        var items = await _toolsService.GetStartupItemsAsync();
-        await _dialogService.ShowMessageAsync("Inicialização", $"{items.Count} itens na inicialização");
+        IsBusy = true;
+        try
+        {
+            var items = await Task.Run(() => _toolsService.GetStartupItemsAsync());
+            var report = items.Count == 0 ? "Nenhum item encontrado." :
+                string.Join(Environment.NewLine, items.Take(60).Select(x => $"{(x.Enabled ? "[ATIVO]" : "[DESATIVADO]")} {x.Name}"));
+            await _dialogService.ShowMessageAsync("Inicialização do usuário",
+                $"{items.Count} item(ns) encontrados. A lista é somente informativa nesta etapa:{Environment.NewLine}{Environment.NewLine}{report}");
+            StatusText = $"{items.Count} item(ns) de inicialização encontrados";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to read startup entries");
+            StatusText = $"Erro: {ex.Message}";
+        }
+        finally { IsBusy = false; }
     }
 
     private async Task ShowLeftoversAsync()
     {
-        var leftovers = await _toolsService.FindLeftoversAsync();
-        await _dialogService.ShowMessageAsync("Restos", $"{leftovers.Count} possíveis pastas órfãs encontradas");
+        IsBusy = true;
+        StatusText = "Procurando possíveis pastas órfãs...";
+        try
+        {
+            var leftovers = await Task.Run(() => _toolsService.FindLeftoversAsync());
+            var report = leftovers.Count == 0 ? "Nenhuma pasta candidata encontrada." :
+                string.Join(Environment.NewLine, leftovers.Take(50));
+            await _dialogService.ShowMessageAsync("Possíveis restos de aplicativos",
+                $"{leftovers.Count} pasta(s) candidata(s). A lista é apenas diagnóstica; nada será apagado automaticamente.{Environment.NewLine}{Environment.NewLine}{report}");
+            StatusText = $"{leftovers.Count} possível(is) pasta(s) órfã(s)";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to scan leftovers");
+            StatusText = $"Erro: {ex.Message}";
+        }
+        finally { IsBusy = false; }
     }
 
-    private async Task ListUpdatesAsync()
+    private Task ListUpdatesAsync()
     {
-        var psi = new System.Diagnostics.ProcessStartInfo
+        var psi = new ProcessStartInfo
         {
-            FileName = "cmd.exe",
-            Arguments = "/k winget upgrade",
+            FileName = "winget.exe",
+            Arguments = "upgrade --include-unknown --accept-source-agreements",
             UseShellExecute = true
         };
-        System.Diagnostics.Process.Start(psi);
+        Process.Start(psi);
+        StatusText = "Lista de atualizações aberta pelo Windows Package Manager";
+        return Task.CompletedTask;
     }
 
     private async Task UpdateOneAsync()
@@ -164,30 +262,74 @@ public partial class ToolsViewModel : ObservableObject
         var id = await _dialogService.ShowInputAsync("Atualizar programa", "ID do programa (ex: VideoLAN.VLC):");
         if (!string.IsNullOrEmpty(id))
         {
-            var psi = new System.Diagnostics.ProcessStartInfo
+            var psi = new ProcessStartInfo
             {
-                FileName = "cmd.exe",
-                Arguments = $"/k winget upgrade --id {id} -e",
+                FileName = "winget.exe",
                 UseShellExecute = true
             };
-            System.Diagnostics.Process.Start(psi);
+            psi.ArgumentList.Add("upgrade");
+            psi.ArgumentList.Add("--id");
+            psi.ArgumentList.Add(id.Trim());
+            psi.ArgumentList.Add("-e");
+            psi.ArgumentList.Add("--accept-source-agreements");
+            Process.Start(psi);
         }
     }
 
     private async Task ReadTemperaturesAsync()
     {
-        await _toolsService.GetTemperaturesAsync(); // Abre janela PowerShell
+        await Task.Run(() => _toolsService.GetTemperaturesAsync()); // Consulta WMI fora da UI thread
         StatusText = "Temperaturas abertas";
     }
 
     private async Task FindDuplicatesAsync()
     {
-        StatusText = "Selecione uma pasta para buscar duplicados";
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = "Escolha a pasta para procurar arquivos duplicados" };
+        if (picker.ShowDialog() != true) return;
+
+        IsBusy = true;
+        StatusText = "Comparando arquivos por tamanho e SHA-256...";
+        try
+        {
+            var groups = await Task.Run(() => _toolsService.FindDuplicatesAsync(picker.FolderName));
+            var report = groups.Count == 0 ? "Nenhum grupo de duplicados encontrado." :
+                string.Join(Environment.NewLine + Environment.NewLine, groups.Take(12).Select(g =>
+                    $"{FormatBytes(g.Size)} | {g.Files.Count} cópias{Environment.NewLine}{string.Join(Environment.NewLine, g.Files.Take(4))}"));
+            await _dialogService.ShowMessageAsync("Arquivos duplicados",
+                $"{groups.Count} grupo(s) encontrados. Nenhum arquivo foi removido.{Environment.NewLine}{Environment.NewLine}{report}");
+            StatusText = $"{groups.Count} grupo(s) de duplicados encontrados";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to find duplicate files");
+            StatusText = $"Erro: {ex.Message}";
+        }
+        finally { IsBusy = false; }
     }
 
     private async Task FindLargeOldFilesAsync()
     {
-        StatusText = "Selecione uma pasta para buscar arquivos grandes";
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = "Escolha a pasta para procurar arquivos grandes e antigos" };
+        if (picker.ShowDialog() != true) return;
+
+        IsBusy = true;
+        StatusText = "Procurando arquivos grandes sem alteração há seis meses...";
+        try
+        {
+            var files = await Task.Run(() => _toolsService.FindLargeOldFilesAsync(picker.FolderName));
+            var report = files.Count == 0 ? "Nenhum arquivo atende aos critérios." :
+                string.Join(Environment.NewLine, files.Take(30).Select(f =>
+                    $"{FormatBytes(f.Size)} | {f.LastWriteTime:g}{Environment.NewLine}{f.Path}"));
+            await _dialogService.ShowMessageAsync("Arquivos grandes e antigos",
+                $"{files.Count} arquivo(s) encontrados (>500 MB e sem alteração há 180 dias). Nada foi apagado.{Environment.NewLine}{Environment.NewLine}{report}");
+            StatusText = $"{files.Count} arquivo(s) candidatos encontrados";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to find large old files");
+            StatusText = $"Erro: {ex.Message}";
+        }
+        finally { IsBusy = false; }
     }
 
     private async Task RunDiskSpeedAsync()
@@ -198,7 +340,7 @@ public partial class ToolsViewModel : ObservableObject
 
     private async Task ShowFaultyDriversAsync()
     {
-        var drivers = await _toolsService.GetFaultyDriversAsync();
+        var drivers = await Task.Run(() => _toolsService.GetFaultyDriversAsync());
         var msg = drivers.Count > 0 ? string.Join("\n", drivers) : "Nenhum dispositivo com erro";
         await _dialogService.ShowMessageAsync("Drivers com problema", msg);
     }
@@ -208,7 +350,7 @@ public partial class ToolsViewModel : ObservableObject
         var apps = new[] { "Valve.Steam", "Discord.Discord", "7zip.7zip", "VideoLAN.VLC", "OBSProject.OBSStudio" };
         foreach (var app in apps)
         {
-            await _toolsService.InstallWingetPackageAsync(app);
+            await Task.Run(() => _toolsService.InstallWingetPackageAsync(app));
         }
         StatusText = "Programas populares instalados";
     }
@@ -221,7 +363,7 @@ public partial class ToolsViewModel : ObservableObject
 
     private async Task CreateRestorePointAsync()
     {
-        var success = await _toolsService.CreateRestorePointAsync();
+        var success = await Task.Run(() => _toolsService.CreateRestorePointAsync());
         StatusText = success ? "Ponto de restauração criado" : "Falha ao criar ponto (requer Proteção do Sistema)";
     }
 
