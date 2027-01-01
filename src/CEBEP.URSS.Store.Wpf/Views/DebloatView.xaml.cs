@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using CEBEP.URSS.Store.Wpf.ViewModels;
@@ -12,45 +13,53 @@ public sealed partial class DebloatView : UserControl
     {
         InitializeComponent();
         Loaded += DebloatView_Loaded;
+        Unloaded += DebloatView_Unloaded;
     }
 
     private void DebloatView_Loaded(object sender, RoutedEventArgs e)
     {
-        // Build category chips
+        ViewModel.Categories.CollectionChanged += Categories_CollectionChanged;
+        BuildCategoryChips();
+    }
+
+    private void DebloatView_Unloaded(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is DebloatViewModel viewModel)
+            viewModel.Categories.CollectionChanged -= Categories_CollectionChanged;
+    }
+
+    private void Categories_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
         BuildCategoryChips();
     }
 
     private void BuildCategoryChips()
     {
         CategoryChips.Children.Clear();
+        CategoryChips.Children.Add(CreateChip("Tudo", "Tudo"));
 
-        var allChip = CreateChip("Tudo", "Tudo");
-        CategoryChips.Children.Add(allChip);
-
-        foreach (var cat in ViewModel.Categories)
-        {
-            var chip = CreateChip(cat.CategoryName, cat.CategoryName);
-            CategoryChips.Children.Add(chip);
-        }
+        foreach (var category in ViewModel.Categories)
+            CategoryChips.Children.Add(CreateChip(category.CategoryName, category.CategoryName));
     }
 
     private Button CreateChip(string label, string category)
     {
-        var btn = new Button
+        var style = Application.Current.TryFindResource("TabButtonStyle") as Style
+            ?? throw new InvalidOperationException("O estilo TabButtonStyle não foi encontrado.");
+
+        var button = new Button
         {
             Content = label,
-            Style = (Style)Resources["TabButtonStyle"],
+            Style = style,
             Tag = category
         };
-        btn.Click += CategoryChip_Click;
-        return btn;
+        button.Click += CategoryChip_Click;
+        return button;
     }
 
     private void CategoryChip_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is string category)
-        {
+        if (sender is Button button && button.Tag is string category)
             ViewModel.SelectedCategory = category;
-        }
     }
 }
