@@ -2,9 +2,8 @@
 .SYNOPSIS
   Compila, publica e empacota o CEBEP URSS Store para Windows x64.
 .DESCRIPTION
-  Usa a pasta deste script como raiz do repositório. Gera uma publicação
-  self-contained em artifacts\CEBEP-URSS-Store-win-x64 e um ZIP portátil
-  em artifacts\CEBEP-URSS-Store-win-x64.zip.
+  Gera uma publicação self-contained em artifacts\CEBEP-URSS-Store-win-x64,
+  um ZIP portátil e um executável único self-contained para distribuição.
 #>
 [CmdletBinding()]
 param(
@@ -20,6 +19,8 @@ $Project = Join-Path $ProjectRoot "src\CEBEP.URSS.Store.Wpf\CEBEP.URSS.Store.Wpf
 $Artifacts = Join-Path $ProjectRoot "artifacts"
 $Output = Join-Path $Artifacts "CEBEP-URSS-Store-win-x64"
 $Archive = Join-Path $Artifacts "CEBEP-URSS-Store-win-x64.zip"
+$SingleFileOutput = Join-Path $Artifacts "single-file"
+$SingleExecutable = Join-Path $Artifacts "CEBEP-URSS-Store-win-x64.exe"
 
 function Assert-LastExitCode([string]$Step) {
     if ($LASTEXITCODE -ne 0) {
@@ -56,17 +57,21 @@ if (-not ($sdkList | Where-Object { $_ -match '^8\.' })) {
 }
 
 New-Item -ItemType Directory -Path $Artifacts -Force | Out-Null
-if (Test-Path $Output) {
-    Remove-Item $Output -Recurse -Force
+foreach ($path in @($Output, $SingleFileOutput)) {
+    if (Test-Path $path) {
+        Remove-Item $path -Recurse -Force
+    }
 }
-if (Test-Path $Archive) {
-    Remove-Item $Archive -Force
+foreach ($path in @($Archive, $SingleExecutable)) {
+    if (Test-Path $path) {
+        Remove-Item $path -Force
+    }
 }
 New-Item -ItemType Directory -Path $Output -Force | Out-Null
 
 $selfContained = if ($FrameworkDependent) { "false" } else { "true" }
 
-Write-Host "Restaurando, compilando e publicando..." -ForegroundColor Yellow
+Write-Host "Restaurando, compilando e publicando pacote portátil..." -ForegroundColor Yellow
 $publishArgs = @(
     "publish", $Project,
     "--configuration", "Release",
@@ -77,7 +82,7 @@ $publishArgs = @(
     "-o", $Output
 )
 & dotnet @publishArgs
-Assert-LastExitCode "Publicação do CEBEP URSS Store"
+Assert-LastExitCode "Publicação do pacote portátil"
 
 $exe = Join-Path $Output "CEBEP.URSS.Store.Wpf.exe"
 if (-not (Test-Path $exe)) {
@@ -88,22 +93,51 @@ $portableReadme = Join-Path $Output "LEIA-ME.txt"
 @"
 CEBEP | URSS Store - Pacote portátil Windows x64
 
-EXECUÇÃO
+OPÇÃO 1 - ZIP PORTÁTIL
 1. Extraia todos os arquivos desta pasta/ZIP para um diretório.
 2. Execute CEBEP.URSS.Store.Wpf.exe.
 3. Não mova o EXE isoladamente: mantenha os arquivos e DLLs ao lado dele.
 
+OPÇÃO 2 - EXECUTÁVEL ÚNICO
+O arquivo CEBEP-URSS-Store-win-x64.exe, gerado na pasta artifacts,
+é uma publicação self-contained para execução como arquivo único.
+
 REQUISITOS
 - Windows 10 versão 19041 ou superior, ou Windows 11.
 - Arquitetura x64.
-- Esta publicação é self-contained quando criada sem -FrameworkDependent:
-  não exige instalação separada do .NET Desktop Runtime.
+- A publicação self-contained não exige instalação separada do .NET Desktop Runtime.
 
 OBSERVAÇÃO
 Esta é uma compilação de teste. Revise as operações antes de aplicar limpeza,
 debloat ou otimizações que alterem o Windows. O pacote ainda não possui
 assinatura Authenticode de distribuição.
 "@ | Set-Content -LiteralPath $portableReadme -Encoding UTF8
+
+if (-not $FrameworkDependent) {
+    Write-Host "Gerando executável único self-contained..." -ForegroundColor Yellow
+    $singleFileArgs = @(
+        "publish", $Project,
+        "--configuration", "Release",
+        "--runtime", "win-x64",
+        "--self-contained", "true",
+        "-p:Platform=x64",
+        "-p:PublishSingleFile=true",
+        "-p:IncludeNativeLibrariesForSelfExtract=true",
+        "-p:EnableCompressionInSingleFile=true",
+        "-o", $SingleFileOutput
+    )
+    & dotnet @singleFileArgs
+    Assert-LastExitCode "Publicação do executável único"
+
+    $singleExeSource = Join-Path $SingleFileOutput "CEBEP.URSS.Store.Wpf.exe"
+    if (-not (Test-Path $singleExeSource)) {
+        throw "A publicação não gerou o executável único esperado: $singleExeSource"
+    }
+    Copy-Item -LiteralPath $singleExeSource -Destination $SingleExecutable -Force
+}
+else {
+    Write-Warning "Modo FrameworkDependent: o executável único self-contained não será gerado."
+}
 
 Write-Host "Criando pacote ZIP portátil..." -ForegroundColor Yellow
 Compress-Archive -Path (Join-Path $Output "*") -DestinationPath $Archive -CompressionLevel Optimal -Force
@@ -113,8 +147,11 @@ if (-not (Test-Path $Archive)) {
 
 Write-Host ""
 Write-Host "Build e pacote concluídos." -ForegroundColor Green
-Write-Host "Executável: $exe" -ForegroundColor Green
+Write-Host "Pasta completa: $Output" -ForegroundColor Green
 Write-Host "ZIP portátil: $Archive" -ForegroundColor Green
+if (Test-Path $SingleExecutable) {
+    Write-Host "Executável único: $SingleExecutable" -ForegroundColor Green
+}
 
 if ($Run) {
     Start-Process -FilePath $exe -WorkingDirectory $Output
