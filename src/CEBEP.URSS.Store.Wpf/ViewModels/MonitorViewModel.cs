@@ -3,6 +3,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -16,6 +20,7 @@ public partial class MonitorViewModel : ObservableObject
     private readonly ILogger<MonitorViewModel> _logger;
     private readonly IMonitorService _monitorService;
     private readonly IDialogService _dialogService;
+    private Window? _hudWindow;
 
     [ObservableProperty]
     private double _cpuUsage = 0;
@@ -120,7 +125,7 @@ public partial class MonitorViewModel : ObservableObject
 
         _monitorService.StartMonitoring(TimeSpan.FromSeconds(2), metrics =>
         {
-            Application.Current.Dispatcher.Invoke(() => UpdateMetrics(metrics));
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() => UpdateMetrics(metrics)));
         });
     }
 
@@ -169,8 +174,119 @@ public partial class MonitorViewModel : ObservableObject
     [RelayCommand]
     private void ToggleHud()
     {
-        IsHudVisible = !IsHudVisible;
-        StatusText = IsHudVisible ? "HUD ativado" : "HUD desativado";
+        if (_hudWindow is not null)
+        {
+            _hudWindow.Close();
+            return;
+        }
+
+        _hudWindow = CreateHudWindow();
+        _hudWindow.Closed += (_, _) =>
+        {
+            _hudWindow = null;
+            IsHudVisible = false;
+            StatusText = "HUD desativado";
+        };
+
+        _hudWindow.Show();
+        IsHudVisible = true;
+        StatusText = "HUD ativado";
+        if (!IsMonitoring)
+            StartMonitoringCommand.Execute(null);
+    }
+
+    private Window CreateHudWindow()
+    {
+        var window = new Window
+        {
+            Title = "CEBEP | Monitor HUD",
+            Width = 286,
+            Height = 176,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            AllowsTransparency = true,
+            Background = Brushes.Transparent,
+            ShowInTaskbar = false,
+            Topmost = true,
+            ShowActivated = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = Math.Max(0, SystemParameters.WorkArea.Right - 302),
+            Top = Math.Max(0, SystemParameters.WorkArea.Bottom - 204)
+        };
+
+        var panel = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(242, 13, 15, 20)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(226, 180, 92)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(14)
+        };
+
+        var root = new StackPanel();
+        var header = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 8) };
+        var title = new TextBlock
+        {
+            Text = "CEBEP  /  LIVE SYSTEM",
+            FontSize = 11,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(226, 180, 92)),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var close = new Button
+        {
+            Content = "×",
+            Width = 24,
+            Height = 22,
+            Padding = new Thickness(0),
+            Margin = new Thickness(8, 0, 0, 0),
+            Background = Brushes.Transparent,
+            Foreground = Brushes.White,
+            BorderThickness = new Thickness(0),
+            Cursor = System.Windows.Input.Cursors.Hand
+        };
+        DockPanel.SetDock(close, Dock.Right);
+        close.Click += (_, _) => window.Close();
+        header.Children.Add(close);
+        header.Children.Add(title);
+        header.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.LeftButton == MouseButtonState.Pressed)
+                window.DragMove();
+        };
+        root.Children.Add(header);
+        root.Children.Add(CreateHudMetric("CPU", nameof(CpuUsage)));
+        root.Children.Add(CreateHudMetric("RAM", nameof(MemoryUsage)));
+        root.Children.Add(CreateHudMetric("DISCO", nameof(DiskUsage)));
+        var detail = new TextBlock
+        {
+            FontSize = 10,
+            Foreground = new SolidColorBrush(Color.FromRgb(157, 161, 169)),
+            Margin = new Thickness(0, 7, 0, 0)
+        };
+        detail.SetBinding(TextBlock.TextProperty, new Binding(nameof(NetworkInfo)) { Source = this });
+        root.Children.Add(detail);
+
+        panel.Child = root;
+        window.Content = panel;
+        return window;
+    }
+
+    private TextBlock CreateHudMetric(string label, string propertyName)
+    {
+        var text = new TextBlock
+        {
+            FontSize = 15,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Brushes.White,
+            Margin = new Thickness(0, 2, 0, 2)
+        };
+        text.SetBinding(TextBlock.TextProperty, new Binding(propertyName)
+        {
+            Source = this,
+            StringFormat = $"{label}   {{0:N0}}%"
+        });
+        return text;
     }
 
     [RelayCommand]
