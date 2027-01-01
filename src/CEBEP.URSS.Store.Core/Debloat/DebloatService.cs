@@ -291,74 +291,120 @@ public sealed class DebloatService : IDebloatService
     private List<(string Id, string Category, string Label, int MinBuild, int MaxBuild, List<string> RegistryLines)> GetRegistryTweaks()
     {
         // Versão simplificada - os tweaks completos viriam de um arquivo de recursos
-        // Aqui incluímos os principais
+        // Aqui incluímos os principais - usando strings regulares com escape correto
         return new()
         {
             ("DisableAdvertisingId", "Privacidade e Anúncios", "Desligar o ID de publicidade", 0, 999999,
-                new() { @"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo]", @" ""Enabled""=dword:00000000" }),
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo]",
+                    "\"Enabled\"=dword:00000000"
+                }),
             ("DisableTelemetry", "Privacidade e Anúncios", "Desabilitar telemetria e rastreamento", 0, 999999,
-                new() {
-                    @"[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection]", @" ""AllowTelemetry""=dword:00000000",
-                    @"[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\DiagTrack]", @" ""Start""=dword:00000004",
-                    @"[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WerSvc]", @" ""Start""=dword:00000004"
+                new List<string> {
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection]",
+                    "\"AllowTelemetry\"=dword:00000000",
+                    "[HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\DiagTrack]",
+                    "\"Start\"=dword:00000004",
+                    "[HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\WerSvc]",
+                    "\"Start\"=dword:00000004"
                 }),
             ("DisableSuggestions", "Privacidade e Anúncios", "Desabilitar dicas e sugestões", 0, 999999,
-                new() {
-                    @"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager]", @" ""SubscribedContent-338388Enabled""=dword:00000000",
-                    @" ""SystemPaneSuggestionsEnabled""=dword:00000000", @" ""SubscribedContent-338389Enabled""=dword:00000000",
-                    @" ""SoftLandingEnabled""=dword:00000000", @" ""SilentInstalledAppsEnabled""=dword:00000000"
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager]",
+                    "\"SubscribedContent-338388Enabled\"=dword:00000000",
+                    "\"SystemPaneSuggestionsEnabled\"=dword:00000000",
+                    "\"SubscribedContent-338389Enabled\"=dword:00000000",
+                    "\"SoftLandingEnabled\"=dword:00000000",
+                    "\"SilentInstalledAppsEnabled\"=dword:00000000"
                 }),
             ("DisableWidgets", "Barra de tarefas", "Desligar os Widgets", 0, 999999,
-                new() { @"[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Dsh]", @" ""AllowNewsAndInterests""=dword:00000000" }),
+                new List<string> {
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Dsh]",
+                    "\"AllowNewsAndInterests\"=dword:00000000"
+                }),
             ("DisableCopilot", "IA", "Desabilitar Microsoft Copilot", 22621, 999999,
-                new() {
-                    @"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]", @" ""ShowCopilotButton""=dword:00000000",
-                    @"[HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsCopilot]", @" ""TurnOffWindowsCopilot""=dword:00000001",
-                    @"[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot]", @" ""TurnOffWindowsCopilot""=dword:00000001"
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced]",
+                    "\"ShowCopilotButton\"=dword:00000000",
+                    "[HKEY_CURRENT_USER\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot]",
+                    "\"TurnOffWindowsCopilot\"=dword:00000001",
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot]",
+                    "\"TurnOffWindowsCopilot\"=dword:00000001"
                 }),
             ("DisableGameDVR", "Jogos", "Desabilitar gravação de jogos", 0, 999999,
-                new() {
-                    @"[HKEY_CURRENT_USER\System\GameConfigStore]", @" ""GameDVR_Enabled""=dword:00000000",
-                    @"[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\GameDVR]", @" ""AllowGameDVR""=dword:00000000"
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\System\\GameConfigStore]",
+                    "\"GameDVR_Enabled\"=dword:00000000",
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR]",
+                    "\"AllowGameDVR\"=dword:00000000"
                 }),
             ("ShowFileExtensions", "Explorador de Arquivos", "Mostrar extensões de arquivo", 0, 999999,
-                new() { @"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]", @" ""HideFileExt""=dword:00000000" }),
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced]",
+                    "\"HideFileExt\"=dword:00000000"
+                }),
             ("ShowHiddenFiles", "Explorador de Arquivos", "Mostrar arquivos ocultos", 0, 999999,
-                new() { @"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]", @" ""Hidden""=dword:00000001" }),
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced]",
+                    "\"Hidden\"=dword:00000001"
+                }),
             ("DisableLockScreen", "Sistema", "Desabilitar tela de bloqueio", 0, 999999,
-                new() { @"[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Personalization]", @" ""NoLockScreen""=dword:00000001" }),
+                new List<string> {
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization]",
+                    "\"NoLockScreen\"=dword:00000001"
+                }),
             ("EnableDarkMode", "Aparência", "Habilitar tema escuro", 0, 999999,
-                new() {
-                    @"[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize]", @" ""AppsUseLightTheme""=dword:00000000",
-                    @" ""SystemUsesLightTheme""=dword:00000000"
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize]",
+                    "\"AppsUseLightTheme\"=dword:00000000",
+                    "\"SystemUsesLightTheme\"=dword:00000000"
                 }),
             ("ClassicContextMenu", "Sistema", "Menu de contexto clássico (Win10)", 22000, 999999,
-                new() {
-                    @"[HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32]", @" @="""",
-                    @"[HKEY_CURRENT_USER\Software\Classes\CLSID\{51668040-5e31-4023-bbe3-149163bd80f1}\InprocServer32]", @" @=""""
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32]",
+                    "@=\"\"",
+                    "[HKEY_CURRENT_USER\\Software\\Classes\\CLSID\\{51668040-5e31-4023-bbe3-149163bd80f1}\\InprocServer32]",
+                    "@=\"\""
                 }),
             ("DisableMouseAccel", "Teclado e Mouse", "Desabilitar aceleração do mouse", 0, 999999,
-                new() {
-                    @"[HKEY_CURRENT_USER\Control Panel\Mouse]", @" ""MouseSpeed""=""0""", @" ""MouseThreshold1""=""0""", @" ""MouseThreshold2""=""0"""
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Control Panel\\Mouse]",
+                    "\"MouseSpeed\"=\"0\"",
+                    "\"MouseThreshold1\"=\"0\"",
+                    "\"MouseThreshold2\"=\"0\""
                 }),
             ("DisableFastStartup", "Sistema", "Desabilitar inicialização rápida", 0, 999999,
-                new() { @"[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power]", @" ""HiberbootEnabled""=dword:00000000" }),
+                new List<string> {
+                    "[HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power]",
+                    "\"HiberbootEnabled\"=dword:00000000"
+                }),
             ("TaskbarAlignLeft", "Barra de tarefas", "Alinhar barra à esquerda", 22000, 999999,
-                new() { @"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]", @" ""TaskbarAl""=dword:00000000" }),
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced]",
+                    "\"TaskbarAl\"=dword:00000000"
+                }),
             ("HideSearchTb", "Barra de tarefas", "Ocultar ícone de pesquisa", 22000, 999999,
-                new() { @"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search]", @" ""SearchboxTaskbarMode""=dword:00000000" }),
+                new List<string> {
+                    "[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Search]",
+                    "\"SearchboxTaskbarMode\"=dword:00000000"
+                }),
             ("DisableEdgeStartup", "Navegadores", "Impedir Edge em segundo plano", 0, 999999,
-                new() {
-                    @"[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]", @" ""StartupBoostEnabled""=dword:00000000",
-                    @" ""BackgroundModeEnabled""=dword:00000000"
+                new List<string> {
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Edge]",
+                    "\"StartupBoostEnabled\"=dword:00000000",
+                    "\"BackgroundModeEnabled\"=dword:00000000"
                 }),
             ("PreventAutoReboot", "Atualização do Windows", "Impedir reinício automático", 0, 999999,
-                new() {
-                    @"[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU]", @" ""NoAutoRebootWithLoggedOnUsers""=dword:00000001",
-                    @" ""AUOptions""=dword:00000004"
+                new List<string> {
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU]",
+                    "\"NoAutoRebootWithLoggedOnUsers\"=dword:00000001",
+                    "\"AUOptions\"=dword:00000004"
                 }),
             ("DisableDriverUpdates", "Atualização do Windows", "Desativar atualizações de drivers", 0, 999999,
-                new() { @"[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate]", @" ""ExcludeWUDriversInQualityUpdate""=dword:00000001" })
+                new List<string> {
+                    "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate]",
+                    "\"ExcludeWUDriversInQualityUpdate\"=dword:00000001"
+                })
         };
     }
 

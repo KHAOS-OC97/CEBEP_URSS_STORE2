@@ -10,7 +10,7 @@ namespace CEBEP.URSS.Store.Core.Services;
 public interface IHardwareDetectionService
 {
     Task<IReadOnlyList<GpuInfo>> GetGpuInventoryAsync();
-    Task<IReadOnlyList<DriveInfo>> GetDrivesAsync();
+    Task<IReadOnlyList<Models.DriveInfo>> GetDrivesAsync();
     Task<SystemInfo> GetSystemInfoAsync();
     Task<(double cpu, double memory, double disk)> GetSystemUsageAsync();
 }
@@ -156,9 +156,9 @@ public sealed class HardwareDetectionService : IHardwareDetectionService
         return result;
     }
 
-    public async Task<IReadOnlyList<DriveInfo>> GetDrivesAsync()
+    public async Task<IReadOnlyList<Models.DriveInfo>> GetDrivesAsync()
     {
-        var drives = new List<DriveInfo>();
+        var drives = new List<Models.DriveInfo>();
 
         foreach (var drive in System.IO.DriveInfo.GetDrives())
         {
@@ -191,7 +191,7 @@ public sealed class HardwareDetectionService : IHardwareDetectionService
                     used = 100 - 100.0 * drive.AvailableFreeSpace / drive.TotalSize;
                 }
 
-                drives.Add(new DriveInfo(
+                drives.Add(new Models.DriveInfo(
                     letter,
                     drive.VolumeLabel ?? "",
                     kind,
