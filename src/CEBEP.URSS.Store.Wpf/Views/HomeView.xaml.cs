@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using CEBEP.URSS.Store.Wpf.ViewModels;
 
@@ -37,7 +38,6 @@ public sealed partial class HomeView : UserControl
             To = 360,
             Duration = TimeSpan.FromSeconds(24),
             RepeatBehavior = RepeatBehavior.Forever,
-            EasingFunction = new CubicEase { EasingMode = EasingMode.Linear }
         };
         StarRotate.BeginAnimation(RotateTransform.AngleProperty, starAnim);
 
