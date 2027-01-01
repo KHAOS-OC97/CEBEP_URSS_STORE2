@@ -64,9 +64,18 @@ jobs:
       - name: Publish self-contained Windows x64 application
         run: dotnet publish ${{ env.WPF_PROJECT }} --configuration ${{ env.CONFIGURATION }} --runtime ${{ env.RUNTIME }} --self-contained true --no-restore -p:Platform=${{ env.PLATFORM }} -p:PublishSingleFile=false -o artifacts/CEBEP-URSS-Store-win-x64
 
-      - name: Verify published executable
+      - name: Add portable package instructions and verify
         shell: pwsh
         run: |
+          @"
+          CEBEP | URSS Store - Pacote portátil Windows x64
+
+          Extraia todos os arquivos e execute CEBEP.URSS.Store.Wpf.exe.
+          Não mova o EXE isoladamente: mantenha todos os arquivos e DLLs.
+          Requer Windows 10 19041+ ou Windows 11 x64.
+          Publicação self-contained: não exige instalar separadamente o .NET Desktop Runtime.
+          Compilação de teste sem assinatura Authenticode de distribuição.
+          "@ | Set-Content -LiteralPath "artifacts/CEBEP-URSS-Store-win-x64/LEIA-ME.txt" -Encoding UTF8
           $exe = "artifacts/CEBEP-URSS-Store-win-x64/CEBEP.URSS.Store.Wpf.exe"
           if (-not (Test-Path $exe)) { throw "Executable not found: $exe" }
           Get-Item $exe | Select-Object FullName, Length
