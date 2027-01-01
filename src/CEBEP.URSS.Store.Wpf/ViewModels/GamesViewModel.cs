@@ -61,7 +61,7 @@ public partial class GamesViewModel : ObservableObject
         Packages.Clear();
         foreach (var pkg in CEBEP.URSS.Store.Core.Models.PackageCatalog.All)
         {
-            Packages.Add(new PackageViewModel(pkg, _packageInstaller, this));
+            Packages.Add(new PackageViewModel(pkg, _packageInstaller, InstallPackageAsync));
         }
     }
 
