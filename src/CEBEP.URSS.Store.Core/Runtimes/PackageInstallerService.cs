@@ -15,7 +15,7 @@ namespace CEBEP.URSS.Store.Core.Runtimes;
 public interface IPackageInstallerService
 {
     Task<PackageInstallResult> InstallAsync(Package package, string targetPath, IProgress<InstallProgress>? progress = null, CancellationToken cancellationToken = default);
-    PackageState GetPackageState(Package package, string targetPath);
+    Task<PackageState> GetPackageStateAsync(Package package, string targetPath);
 }
 
 public record InstallProgress(
@@ -45,16 +45,16 @@ public sealed class PackageInstallerService : IPackageInstallerService
         Directory.CreateDirectory(_tempRoot);
     }
 
-    public PackageState GetPackageState(Package package, string targetPath)
+    public async Task<PackageState> GetPackageStateAsync(Package package, string targetPath)
     {
         if (string.IsNullOrWhiteSpace(targetPath) || !Directory.Exists(targetPath))
             return PackageState.Absent;
 
-        bool allVerified = true;
+        var allVerified = true;
         foreach (var member in package.Members)
         {
             var filePath = GetPackageFilePath(package, member, targetPath);
-            if (!_fileOps.VerifySha256Async(filePath, member.Sha256).GetAwaiter().GetResult())
+            if (!await _fileOps.VerifySha256Async(filePath, member.Sha256).ConfigureAwait(false))
             {
                 allVerified = false;
                 break;
@@ -63,8 +63,7 @@ public sealed class PackageInstallerService : IPackageInstallerService
 
         if (allVerified) return PackageState.Verified;
 
-        // Verifica se algum arquivo existe
-        bool anyExists = package.Members.Any(m => File.Exists(GetPackageFilePath(package, m, targetPath)));
+        var anyExists = package.Members.Any(m => File.Exists(GetPackageFilePath(package, m, targetPath)));
         return anyExists ? PackageState.Incomplete : PackageState.Absent;
     }
 
