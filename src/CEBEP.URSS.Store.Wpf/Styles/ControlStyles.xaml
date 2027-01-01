@@ -28,6 +28,10 @@
                             <Setter TargetName="border" Property="Background" Value="{DynamicResource AppPanelBrush}" />
                             <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource AppGoldBrush}" />
                         </Trigger>
+                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource AppPanel2Brush}" />
+                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource AppAccent2Brush}" />
+                        </DataTrigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="border" Property="Background" Value="{DynamicResource AppPanel2Brush}" />
                         </Trigger>
