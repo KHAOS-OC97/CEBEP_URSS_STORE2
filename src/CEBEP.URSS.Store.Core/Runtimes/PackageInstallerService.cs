@@ -220,8 +220,8 @@ public sealed class PackageInstallerService : IPackageInstallerService
             if (!await _fileOps.VerifySha256Async(tempMember, member.Sha256).ConfigureAwait(false))
                 throw new InvalidOperationException($"Falha de integridade SHA-256: {member.Name}. Nenhum arquivo deste pacote foi instalado.");
 
-            var destination = relative; // O caminho absoluto final é validado em InstallAsync.
             var relative = string.IsNullOrWhiteSpace(package.Folder) ? member.Name : Path.Combine(package.Folder, member.Name);
+            var destination = relative; // O caminho absoluto final é validado em InstallAsync.
 
             stagedFiles.Add(new StagedFile
             {
