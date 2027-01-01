@@ -92,6 +92,28 @@ public sealed class PackageInstallerService : IPackageInstallerService
                 throw new NotSupportedException($"Tipo de pacote não suportado: {package.Kind}");
             }
 
+            if (string.IsNullOrWhiteSpace(targetPath) || !Directory.Exists(targetPath))
+                throw new DirectoryNotFoundException("Selecione uma pasta de jogo existente antes de instalar runtimes.");
+
+            var targetRoot = Path.GetFullPath(targetPath);
+            var targetPrefix = targetRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+            // Resolver e validar todos os destinos antes de tocar em qualquer arquivo.
+            // Isso bloqueia caminhos absolutos e tentativas de sair da pasta do jogo.
+            for (var index = 0; index < stagedFiles.Count; index++)
+            {
+                var staged = stagedFiles[index];
+                if (string.IsNullOrWhiteSpace(staged.RelativePath) || Path.IsPathRooted(staged.RelativePath))
+                    throw new InvalidOperationException($"Caminho relativo inválido no pacote: {staged.RelativePath}");
+
+                var destination = Path.GetFullPath(Path.Combine(targetRoot, staged.RelativePath));
+                if (!destination.StartsWith(targetPrefix, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"O membro {staged.RelativePath} tenta sair da pasta de jogo selecionada.");
+
+                stagedFiles[index] = staged with { DestinationPath = destination };
+            }
+
             // Verificar conflitos antes de copiar
             var conflicts = new List<string>();
             foreach (var staged in stagedFiles)
@@ -198,13 +220,13 @@ public sealed class PackageInstallerService : IPackageInstallerService
             if (!await _fileOps.VerifySha256Async(tempMember, member.Sha256).ConfigureAwait(false))
                 throw new InvalidOperationException($"Falha de integridade SHA-256: {member.Name}. Nenhum arquivo deste pacote foi instalado.");
 
-            var destination = GetPackageFilePath(package, member, ""); // targetPath será adicionado depois
+            var destination = relative; // O caminho absoluto final é validado em InstallAsync.
             var relative = string.IsNullOrWhiteSpace(package.Folder) ? member.Name : Path.Combine(package.Folder, member.Name);
 
             stagedFiles.Add(new StagedFile
             {
                 SourcePath = tempMember,
-                DestinationPath = destination, // Será corrigido no InstallAsync
+                DestinationPath = destination, // Convertido para caminho absoluto e validado em InstallAsync.
                 ExpectedSha = member.Sha256,
                 RelativePath = relative
             });
@@ -236,7 +258,7 @@ public sealed class PackageInstallerService : IPackageInstallerService
             stagedFiles.Add(new StagedFile
             {
                 SourcePath = tempMember,
-                DestinationPath = "", // Será corrigido no InstallAsync
+                DestinationPath = relative, // Convertido para caminho absoluto e validado em InstallAsync.
                 ExpectedSha = member.Sha256,
                 RelativePath = relative
             });
