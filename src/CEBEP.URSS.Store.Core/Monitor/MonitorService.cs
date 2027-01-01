@@ -117,10 +117,15 @@ public sealed class MonitorService : IMonitorService
         try
         {
             // Memory
-            var ci = new Microsoft.VisualBasic.Devices.ComputerInfo();
-            memTotal = ci.TotalPhysicalMemory;
-            memUsed = memTotal - ci.AvailablePhysicalMemory;
-            memory = memTotal > 0 ? 100.0 * memUsed / memTotal : 0;
+            using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                memTotal = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
+                var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024;
+                memUsed = memTotal - free;
+                memory = memTotal > 0 ? 100.0 * memUsed / memTotal : 0;
+                break;
+            }
         }
         catch { }
 
@@ -128,11 +133,11 @@ public sealed class MonitorService : IMonitorService
         {
             // Disk (system drive)
             var sysDrive = Path.GetPathRoot(Environment.SystemDirectory);
-            var drive = DriveInfo.GetDrives().FirstOrDefault(d => d.Name.Equals(sysDrive, StringComparison.OrdinalIgnoreCase));
+            var drive = System.IO.DriveInfo.GetDrives().FirstOrDefault(d => d.Name.Equals(sysDrive, StringComparison.OrdinalIgnoreCase));
             if (drive != null && drive.IsReady && drive.TotalSize > 0)
             {
                 diskTotal = drive.TotalSize;
-                diskUsed = driveTotal - drive.AvailableFreeSpace;
+                diskUsed = drive.TotalSize - drive.AvailableFreeSpace;
                 disk = 100.0 * diskUsed / diskTotal;
             }
         }
@@ -289,8 +294,12 @@ public sealed class MonitorService : IMonitorService
 
         try
         {
-            var ci = new Microsoft.VisualBasic.Devices.ComputerInfo();
-            totalMemory = ci.TotalPhysicalMemory;
+            using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory FROM Win32_OperatingSystem");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                totalMemory = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
+                break;
+            }
         }
         catch { }
 
@@ -373,10 +382,13 @@ public sealed class MonitorService : IMonitorService
             using var searcher = new ManagementObjectSearcher($"SELECT GetOwner FROM Win32_Process WHERE ProcessId = {processId}");
             foreach (ManagementObject obj in searcher.Get())
             {
-                var outParams = obj.InvokeMethod("GetOwner", null);
-                var user = outParams["User"]?.ToString() ?? "";
-                var domain = outParams["Domain"]?.ToString() ?? "";
-                return string.IsNullOrEmpty(domain) ? user : $"{domain}\\{user}";
+                var outParams = obj.InvokeMethod("GetOwner", null) as ManagementBaseObject;
+                if (outParams != null)
+                {
+                    var user = outParams["User"]?.ToString() ?? "";
+                    var domain = outParams["Domain"]?.ToString() ?? "";
+                    return string.IsNullOrEmpty(domain) ? user : $"{domain}\\{user}";
+                }
             }
         }
         catch { }

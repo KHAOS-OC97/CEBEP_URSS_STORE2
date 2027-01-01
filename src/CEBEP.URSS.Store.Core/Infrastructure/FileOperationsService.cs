@@ -19,6 +19,7 @@ public interface IFileOperationsService
     string GetFullPath(string path);
     bool IsPathSafe(string path, string targetRoot);
     void AssertNoReparsePoint(string path, string boundary);
+    string FormatBytes(long bytes);
 }
 
 public sealed class FileOperationsService : IFileOperationsService
@@ -213,5 +214,13 @@ public sealed class FileOperationsService : IFileOperationsService
             if ((rootAttrs & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("A pasta-alvo é um link/junction. Selecione o caminho físico da pasta.");
         }
+    }
+
+    public string FormatBytes(long bytes)
+    {
+        if (bytes >= 1L << 30) return $"{bytes / (double)(1L << 30):N2} GB";
+        if (bytes >= 1L << 20) return $"{bytes / (double)(1L << 20):N1} MB";
+        if (bytes >= 1L << 10) return $"{bytes / (double)(1L << 10):N1} KB";
+        return $"{bytes} bytes";
     }
 }

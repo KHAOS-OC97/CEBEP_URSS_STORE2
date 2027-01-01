@@ -42,7 +42,7 @@ public record TranslationEntry(string Key, string Pt, string En, string Ru);
 
 public static class TranslationCatalog
 {
-    private static readonly TranslationEntry[] Entries = new[]
+    private static readonly TranslationEntry[] Entries = new TranslationEntry[]
     {
         new("Home", "Início", "Home", "Главная"),
         new("Runtimes", "Runtimes", "Runtimes", "Компоненты"),

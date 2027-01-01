@@ -9,7 +9,7 @@ namespace CEBEP.URSS.Store.Core.Infrastructure;
 
 public interface IDownloadService
 {
-    Task DownloadFileAsync(string url, string destination, string displayName, IProgress<DownloadProgress>? progress = null, CancellationToken cancellationToken = default);
+    Task DownloadFileAsync(string url, string destination, string displayName, Action<DownloadProgress>? progress = null, CancellationToken cancellationToken = default);
 }
 
 public record DownloadProgress(
@@ -34,7 +34,7 @@ public sealed class DownloadService : IDownloadService
         _httpClient.Timeout = TimeSpan.FromSeconds(30);
     }
 
-    public async Task DownloadFileAsync(string url, string destination, string displayName, IProgress<DownloadProgress>? progress = null, CancellationToken cancellationToken = default)
+    public async Task DownloadFileAsync(string url, string destination, string displayName, Action<DownloadProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Starting download: {DisplayName} from {Url}", displayName, url);
 
@@ -72,7 +72,7 @@ public sealed class DownloadService : IDownloadService
                 var speed = elapsed.TotalSeconds > 0 ? totalReceived / elapsed.TotalSeconds : 0;
                 var percent = totalBytes > 0 ? (double)totalReceived * 100 / totalBytes : 0;
 
-                progress.Report(new DownloadProgress(
+                progress(new DownloadProgress(
                     BytesReceived: totalReceived,
                     TotalBytes: totalBytes,
                     PercentComplete: percent,

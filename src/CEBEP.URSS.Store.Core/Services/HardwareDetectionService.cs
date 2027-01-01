@@ -238,9 +238,13 @@ public sealed class HardwareDetectionService : IHardwareDetectionService
 
         try
         {
-            var ci = new Microsoft.VisualBasic.Devices.ComputerInfo();
-            totalMemory = ci.TotalPhysicalMemory;
-            availableMemory = ci.AvailablePhysicalMemory;
+            using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                totalMemory = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024; // KB to bytes
+                availableMemory = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024; // KB to bytes
+                break;
+            }
         }
         catch { }
 
@@ -266,9 +270,15 @@ public sealed class HardwareDetectionService : IHardwareDetectionService
 
         try
         {
-            var ci = new Microsoft.VisualBasic.Devices.ComputerInfo();
-            if (ci.TotalPhysicalMemory > 0)
-                memory = 100 - 100.0 * ci.AvailablePhysicalMemory / ci.TotalPhysicalMemory;
+            using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                var total = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
+                var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024;
+                if (total > 0)
+                    memory = 100 - 100.0 * free / total;
+                break;
+            }
         }
         catch { }
 
