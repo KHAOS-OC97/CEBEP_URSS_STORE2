@@ -1,0 +1,40 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:CEBEP.URSS.Store.Wpf">
+
+    <!-- Default theme colors (Red theme) -->
+    <Color x:Key="AppBackgroundColor">#090A0E</Color>
+    <Color x:Key="AppSidebarColor">#0D0F14</Color>
+    <Color x:Key="AppPanelColor">#14161C</Color>
+    <Color x:Key="AppPanel2Color">#1D2028</Color>
+    <Color x:Key="AppBorderColor">#392D2F</Color>
+    <Color x:Key="AppTextColor">#F6F2EB</Color>
+    <Color x:Key="AppMutedColor">#9DA1A9</Color>
+    <Color x:Key="AppAccentColor">#9D162A</Color>
+    <Color x:Key="AppAccent2Color">#E03745</Color>
+    <Color x:Key="AppGreenColor">#69B584</Color>
+    <Color x:Key="AppYellowColor">#DAB164</Color>
+    <Color x:Key="AppGoldColor">#E2B45C</Color>
+    <Color x:Key="AppRedColor">#FF4D5E</Color>
+    <Color x:Key="AppOrangeColor">#FFB357</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
+    <SolidColorBrush x:Key="AppSidebarBrush" Color="{StaticResource AppSidebarColor}" />
+    <SolidColorBrush x:Key="AppPanelBrush" Color="{StaticResource AppPanelColor}" />
+    <SolidColorBrush x:Key="AppPanel2Brush" Color="{StaticResource AppPanel2Color}" />
+    <SolidColorBrush x:Key="AppBorderBrush" Color="{StaticResource AppBorderColor}" />
+    <SolidColorBrush x:Key="AppTextBrush" Color="{StaticResource AppTextColor}" />
+    <SolidColorBrush x:Key="AppMutedBrush" Color="{StaticResource AppMutedColor}" />
+    <SolidColorBrush x:Key="AppAccentBrush" Color="{StaticResource AppAccentColor}" />
+    <SolidColorBrush x:Key="AppAccent2Brush" Color="{StaticResource AppAccent2Color}" />
+    <SolidColorBrush x:Key="AppGreenBrush" Color="{StaticResource AppGreenColor}" />
+    <SolidColorBrush x:Key="AppYellowBrush" Color="{StaticResource AppYellowColor}" />
+    <SolidColorBrush x:Key="AppGoldBrush" Color="{StaticResource AppGoldColor}" />
+    <SolidColorBrush x:Key="AppRedBrush" Color="{StaticResource AppRedColor}" />
+    <SolidColorBrush x:Key="AppOrangeBrush" Color="{StaticResource AppOrangeColor}" />
+
+    <!-- Paper texture brush -->
+    <ImageBrush x:Key="PaperTextureBrush" ImageSource="ms-appx:///Assets/paper-texture.png" Stretch="UniformToFill" Opacity="0.07" />
+</ResourceDictionary>

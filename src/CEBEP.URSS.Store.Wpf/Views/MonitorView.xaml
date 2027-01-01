@@ -1,0 +1,233 @@
+<UserControl x:Class="CEBEP.URSS.Store.Wpf.Views.MonitorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CEBEP.URSS.Store.Wpf.ViewModels"
+             mc:Ignorable="d">
+
+    <StackPanel>
+        <StackPanel.Resources>
+            <Style TargetType="StackPanel">
+                <Setter Property="Margin" Value="0,16,0,0" />
+            </Style>
+        </StackPanel.Resources>
+
+        <StackPanel Orientation="Horizontal">
+            <StackPanel.Resources>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Margin" Value="12,0,0,0" />
+                </Style>
+                <Style TargetType="TextBlock" x:Key="FirstTextBlock">
+                    <Setter Property="Margin" Value="0" />
+                </Style>
+            </StackPanel.Resources>
+            <TextBlock Text="📊" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
+            <TextBlock Text="{Binding Tr('Monitor'), Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Main gauges -->
+        <Border Background="{DynamicResource AppPanelBrush}" CornerRadius="12" Padding="16" Margin="0,0,16,0">
+            <StackPanel>
+                <StackPanel.Resources>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Margin" Value="0,16,0,0" />
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Text="{Binding Tr('Graphics'), Mode=OneWay}" FontSize="22" Foreground="{DynamicResource AppTextBrush}" Margin="8,0,0,0" />
+
+                <ItemsControl ItemsSource="{Binding MainGauges}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <StackPanel.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Margin" Value="16,0,0,0" />
+                                    </Style>
+                                </StackPanel>
+                            </StackPanel>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="140" Height="140"
+                                    Background="{DynamicResource AppPanel2Brush}"
+                                    CornerRadius="12"
+                                    Padding="16">
+                                <Grid>
+                                    <Ellipse Stroke="{DynamicResource AppBorderBrush}" StrokeThickness="10" />
+                                    <Ellipse x:Name="ProgressRing"
+                                             Stroke="{DynamicResource AppGoldBrush}"
+                                             StrokeThickness="10"
+                                             RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform>
+                                            <RotateTransform Angle="-90" />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <StackPanel.Resources>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Margin" Value="0,4,0,0" />
+                                            </Style>
+                                        </StackPanel.Resources>
+                                        <TextBlock Text="{Binding Value, Mode=OneWay, StringFormat='{0:N0}%'}"
+                                                   FontSize="26"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AppTextBrush}"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding Label, Mode=OneWay}"
+                                                   FontSize="14"
+                                                   Foreground="{DynamicResource AppMutedBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   TextAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- GPU & Network -->
+        <Border Background="{DynamicResource AppPanelBrush}" CornerRadius="12" Padding="16" Margin="0,0,16,0">
+            <StackPanel>
+                <StackPanel.Resources>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Margin" Value="0,12,0,0" />
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Text="{Binding GpuInfo, Mode=OneWay}" FontSize="18" Foreground="{DynamicResource AppTextBrush}" />
+                <TextBlock Text="{Binding NetworkInfo, Mode=OneWay}" FontSize="16" Foreground="{DynamicResource AppMutedBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Drive Health -->
+        <StackPanel>
+            <StackPanel.Resources>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Margin" Value="0,16,0,0" />
+                </Style>
+            </StackPanel.Resources>
+            <TextBlock Text="{Binding Tr('DiskHealth'), Mode=OneWay}" FontSize="22" Foreground="{DynamicResource AppTextBrush}" />
+
+            <ItemsControl ItemsSource="{Binding DriveHealth}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="Margin" Value="16,0,0,0" />
+                                </Style>
+                            </StackPanel>
+                        </StackPanel>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="370"
+                                Background="{DynamicResource AppPanelBrush}"
+                                BorderBrush="{DynamicResource AppAccentBrush}"
+                                BorderThickness="4,0,0,0"
+                                CornerRadius="3,22,3,3"
+                                Padding="18"
+                                Margin="0,0,16,16">
+                            <StackPanel>
+                                <StackPanel.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="0,8,0,0" />
+                                    </Style>
+                                </StackPanel.Resources>
+                                <TextBlock Text="{Binding Model, Mode=OneWay}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" />
+                                <TextBlock Text="{Binding Details, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Top Processes -->
+        <StackPanel>
+            <StackPanel.Resources>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Margin" Value="0,16,0,0" />
+                </Style>
+            </StackPanel.Resources>
+            <TextBlock Text="{Binding Tr('TopMemoryUsers'), Mode=OneWay}" FontSize="22" Foreground="{DynamicResource AppTextBrush}" />
+
+            <ItemsControl ItemsSource="{Binding TopMemoryProcesses}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="Margin" Value="16,0,0,0" />
+                                </Style>
+                            </StackPanel>
+                        </StackPanel>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="370"
+                                Background="{DynamicResource AppPanelBrush}"
+                                BorderBrush="{DynamicResource AppAccentBrush}"
+                                BorderThickness="4,0,0,0"
+                                CornerRadius="3,22,3,3"
+                                Padding="18"
+                                Margin="0,0,16,16">
+                            <StackPanel>
+                                <StackPanel.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="0,4,0,0" />
+                                    </Style>
+                                </StackPanel.Resources>
+                                <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" />
+                                <TextBlock Text="{Binding MemoryText, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource AppGoldBrush}" />
+                                <TextBlock Text="{Binding CpuText, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Actions -->
+        <Border Background="{DynamicResource AppPanelBrush}" CornerRadius="12" Padding="16" Margin="0,0,16,0">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel.Resources>
+                    <Style TargetType="Button">
+                        <Setter Property="Margin" Value="8,0,0,0" />
+                    </Style>
+                    <Style TargetType="Button" x:Key="FirstButton">
+                        <Setter Property="Margin" Value="0" />
+                    </Style>
+                </StackPanel.Resources>
+                <Button Content="{Binding Tr('Refresh'), Mode=OneWay}"
+                        Command="{Binding RefreshCommand, Mode=OneWay}"
+                        Style="{StaticResource SecondaryButtonStyle}" Style="{StaticResource FirstButton}" />
+                <Button Content="{Binding Tr('ToggleHud'), Mode=OneWay}"
+                        Command="{Binding ToggleHudCommand, Mode=OneWay}"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+                <Button Content="{Binding Tr('ReadTemperatures'), Mode=OneWay}"
+                        Command="{Binding ReadTemperaturesCommand, Mode=OneWay}"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+        </Border>
+
+        <!-- PC Specs -->
+        <Border Background="{DynamicResource AppPanelBrush}" CornerRadius="12" Padding="16" Margin="0,0,16,0" Visibility="{Binding PcSpecs, Mode=OneWay, Converter={StaticResource NotNullToVisibilityConverter}}">
+            <StackPanel>
+                <StackPanel.Resources>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Margin" Value="0,8,0,0" />
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Text="{Binding Tr('PCSpecs'), Mode=OneWay}" FontSize="22" Foreground="{DynamicResource AppTextBrush}" />
+                <TextBlock Text="{Binding PcSpecs.Summary, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource AppMutedBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

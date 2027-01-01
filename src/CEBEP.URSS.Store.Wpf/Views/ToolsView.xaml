@@ -1,0 +1,92 @@
+<UserControl x:Class="CEBEP.URSS.Store.Wpf.Views.ToolsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CEBEP.URSS.Store.Wpf.ViewModels"
+             mc:Ignorable="d">
+
+    <StackPanel>
+        <StackPanel.Resources>
+            <Style TargetType="StackPanel">
+                <Setter Property="Margin" Value="0,16,0,0" />
+            </Style>
+        </StackPanel.Resources>
+
+        <StackPanel Orientation="Horizontal">
+            <StackPanel.Resources>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Margin" Value="12,0,0,0" />
+                </Style>
+                <Style TargetType="TextBlock" x:Key="FirstTextBlock">
+                    <Setter Property="Margin" Value="0" />
+                </Style>
+            </StackPanel.Resources>
+            <TextBlock Text="🔧" FontSize="28" Foreground="{DynamicResource AppGoldBrush}" VerticalAlignment="Center" Style="{StaticResource FirstTextBlock}" />
+            <TextBlock Text="{Binding Tr('Tools'), Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <ItemsControl ItemsSource="{Binding ToolGroups}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="Margin" Value="16,0,0,0" />
+                            </Style>
+                        </StackPanel>
+                    </StackPanel>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Width="370"
+                            Background="{DynamicResource AppPanelBrush}"
+                            BorderBrush="{DynamicResource AppAccentBrush}"
+                            BorderThickness="4,0,0,0"
+                            CornerRadius="3,22,3,3"
+                            Padding="18"
+                            Margin="0,0,16,16">
+                        <StackPanel>
+                            <StackPanel.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Margin" Value="0,8,0,0" />
+                                </Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Margin" Value="0,6,0,0" />
+                                </Style>
+                            </StackPanel.Resources>
+                            <TextBlock Text="{Binding Title, Mode=OneWay}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource AppTextBrush}" />
+
+                            <ItemsControl ItemsSource="{Binding Tools, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel>
+                                            <StackPanel.Resources>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Margin" Value="0,6,0,0" />
+                                                </Style>
+                                            </StackPanel.Resources>
+                                        </StackPanel>
+                                    </ItemsPanelTemplate>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding Title, Mode=OneWay}"
+                                                Command="{Binding ExecuteCommand, Mode=OneWay}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                HorizontalAlignment="Stretch"
+                                                ToolTip="{Binding Description, Mode=OneWay}"
+                                                IsEnabled="{Binding IsExecuting, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>
