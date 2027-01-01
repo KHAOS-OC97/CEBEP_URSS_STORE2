@@ -54,6 +54,7 @@ public partial class GamesViewModel : ObservableObject
 
         TargetPath = settingsService.TargetGamePath;
         LoadPackages();
+        _ = RefreshPackageStatesAsync();
     }
 
     private void LoadPackages()
@@ -68,16 +69,34 @@ public partial class GamesViewModel : ObservableObject
     partial void OnTargetPathChanged(string value)
     {
         _settingsService.TargetGamePath = value;
-        _settingsService.SaveAsync().ConfigureAwait(false);
-        RefreshPackageStates();
+        _ = Task.Run(() => _settingsService.SaveAsync());
+        _ = RefreshPackageStatesAsync();
     }
 
-    private void RefreshPackageStates()
+    private async Task RefreshPackageStatesAsync()
     {
-        foreach (var pkg in Packages)
+        var targetPath = TargetPath;
+        if (string.IsNullOrWhiteSpace(targetPath))
         {
-            pkg.UpdateState(TargetPath);
+            foreach (var package in Packages)
+                package.State = CEBEP.URSS.Store.Core.Models.PackageState.Absent;
+            return;
         }
+
+        try
+        {
+            IsBusy = true;
+            StatusText = "Verificando componentes desta pasta...";
+            await Task.WhenAll(Packages.Select(package => package.UpdateStateAsync(targetPath)));
+            if (string.Equals(targetPath, TargetPath, StringComparison.OrdinalIgnoreCase))
+                StatusText = "Verificação dos componentes concluída.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to refresh game package states");
+            StatusText = $"Não foi possível verificar os componentes: {ex.Message}";
+        }
+        finally { IsBusy = false; }
     }
 
     [RelayCommand]
@@ -198,7 +217,7 @@ public partial class GamesViewModel : ObservableObject
                     await _profileService.SaveProfileAsync(TargetPath, newProfile);
                 }
 
-                RefreshPackageStates();
+                await RefreshPackageStatesAsync();
             }
             else
             {
