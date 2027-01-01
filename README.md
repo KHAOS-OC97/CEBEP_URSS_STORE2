@@ -148,18 +148,33 @@ O script cria:
 
 ### Publicar uma nova versão automaticamente
 
-Depois que a configuração de Releases estiver na branch `main`, cada nova versão deve receber uma tag exclusiva. Exemplo para a primeira versão:
+**Fluxo automático:** depois de criar e enviar uma tag exclusiva `v*`, o GitHub Actions compila no Windows e publica o ZIP portátil, EXE único e hashes SHA-256 na Release.
+
+Exemplo para uma nova versão:
 
 ```powershell
 git checkout main
-git pull origin main
-git tag -a v1.0.0 -m "CEBEP URSS Store v1.0.0"
-git push origin v1.0.0
+git pull --ff-only origin main
+git tag -a v1.0.1 -m "CEBEP URSS Store v1.0.1"
+git push origin v1.0.1
 ```
 
-Troque `v1.0.0` pela próxima versão em cada publicação, por exemplo `v1.0.1` ou `v1.1.0`. Ao receber a tag `v*`, o GitHub Actions compila o aplicativo no Windows, gera o ZIP, o EXE único e os hashes SHA-256, e cria a Release com os três arquivos anexados. Tags com sufixo `-beta`, `-rc` etc. são publicadas como pré-lançamentos.
+Use uma tag nova a cada versão (`v1.0.2`, `v1.1.0` etc.). Não reutilize tags já publicadas.
 
-O fluxo de Releases só será executado depois que este PR for integrado à `main`. A publicação depende de o runner Windows do GitHub Actions estar disponível e de a compilação terminar com sucesso. O pacote não possui assinatura Authenticode e ainda não é uma publicação do winget ou da Microsoft Store.
+**Plano de contingência:** se o runner hospedado do GitHub não iniciar, publique diretamente no Windows com o GitHub CLI:
+
+```powershell
+gh auth login
+.\PUBLICAR-CEBEP.bat v1.0.1
+```
+
+Ou execute `.\publicar-release.ps1 -Version v1.0.1`. O script confere se o remote é exatamente `KHAOS-OC97/CEBEP_URSS_STORE2`, atualiza a `main`, não move uma tag que aponte para outro commit, compila os dois pacotes, calcula SHA-256 e cria/atualiza a Release. O GitHub CLI precisa estar instalado e autenticado com permissão de escrita no repositório.
+
+O workflow também pode ser reexecutado manualmente em **Actions → Publicar Release CEBEP → Run workflow**, informando uma tag existente. Para a compilação hospedada, usamos a imagem Windows 2025; ela é uma imagem padrão disponível para runners públicos. <Cite refs={["turn996495search1","turn996495search0"]}/>
+
+A Release `v1.0.0` já foi publicada. A próxima publicação deve usar `v1.0.1`. Os pacotes atuais não possuem assinatura Authenticode e ainda não são distribuídos pelo winget ou pela Microsoft Store.
+
+Consulte o mapa de paridade do aplicativo PowerShell em [docs/PARIDADE-POWERSHELL-WPF.md](docs/PARIDADE-POWERSHELL-WPF.md).
 
 ## 🔐 Security
 
