@@ -92,6 +92,14 @@ public partial class EssentialViewModel : ObservableObject
     public string StateText => IsInstalled ? "Instalado" : (RequiresAdmin ? "Requer admin" : "Disponível");
     public string StateColor => IsInstalled ? "#2E9E5B" : (RequiresAdmin ? "#F5A524" : "#E2B45C");
 
+    partial void OnIsInstalledChanged(bool value)
+    {
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(StateColor));
+        OnPropertyChanged(nameof(PrimaryActionText));
+        OnPropertyChanged(nameof(PrimaryActionCommand));
+    }
+
     public async Task CheckInstalledAsync()
     {
         IsInstalled = await _installer.IsInstalledAsync(_app.Kind);
