@@ -37,6 +37,9 @@ public partial class MainViewModel : ObservableObject
     private ObservableCollection<NavigationItem> _navigationItems = new();
 
     [ObservableProperty]
+    private ObservableCollection<NavigationItem> _filteredNavigationItems = new();
+
+    [ObservableProperty]
     private bool _isSidebarCollapsed = false;
 
     [ObservableProperty]
@@ -172,19 +175,14 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnSearchQueryChanged(string value)
     {
-        if (!string.IsNullOrWhiteSpace(value) && value.Length >= 2)
-        {
-            PerformSearch(value);
-        }
-        else if (string.IsNullOrWhiteSpace(value))
-        {
-            _navigationService.NavigateTo(CurrentPage);
-        }
-    }
+        var query = value?.Trim() ?? string.Empty;
+        var matches = NavigationItems.Where(item =>
+            string.IsNullOrWhiteSpace(query) ||
+            item.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            item.Key.Contains(query, StringComparison.OrdinalIgnoreCase));
 
-    private void PerformSearch(string query)
-    {
-        _logger.LogInformation("Search: {Query}", query);
+        FilteredNavigationItems = new ObservableCollection<NavigationItem>(matches);
+        _logger.LogDebug("Navigation filter: {Query} ({Count} sections)", query, FilteredNavigationItems.Count);
     }
 
     public string Tr(string key) => _localizationService.Translate(key);
