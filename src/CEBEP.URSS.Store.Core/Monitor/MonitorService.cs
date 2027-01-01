@@ -123,8 +123,8 @@ public sealed class MonitorService : IMonitorService
                 using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory, FreePhysicalMemory FROM Win32_OperatingSystem");
                 foreach (ManagementObject obj in searcher.Get())
                 {
-                    memTotal = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0) * 1024;
-                    var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024;
+                    memTotal = Convert.ToInt64(obj["TotalPhysicalMemory"] ?? 0); // WMI reports bytes
+                    var free = Convert.ToInt64(obj["FreePhysicalMemory"] ?? 0) * 1024; // FreePhysicalMemory is KB
                     memUsed = Math.Max(0, memTotal - free);
                     memory = memTotal > 0 ? 100.0 * memUsed / memTotal : 0;
                     break;
@@ -253,7 +253,7 @@ public sealed class MonitorService : IMonitorService
             var drives = new List<DriveHealth>();
             try
             {
-                using var searcher = new ManagementObjectSearcher("SELECT * FROM MSFT_PhysicalDisk");
+                using var searcher = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT * FROM MSFT_PhysicalDisk");
                 foreach (ManagementObject obj in searcher.Get())
                 {
                     try
