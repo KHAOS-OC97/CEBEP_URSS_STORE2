@@ -92,6 +92,10 @@ public partial class MainViewModel : ObservableObject
             new("games", "Jogos", "\uE7FC", 6),
             new("tools", "Ferramentas", "\uE90F", 7),
         };
+
+        // A lista filtrada é a fonte do ItemsControl da barra lateral.
+        // Preenche-a também no arranque, quando SearchQuery ainda está vazia.
+        FilteredNavigationItems = new ObservableCollection<NavigationItem>(NavigationItems);
     }
 
     private void OnNavigated(string pageKey)
