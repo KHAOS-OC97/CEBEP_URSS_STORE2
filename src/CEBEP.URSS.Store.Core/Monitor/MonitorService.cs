@@ -477,6 +477,4 @@ public sealed class MonitorService : IMonitorService
             try { source.Cancel(); } catch (ObjectDisposedException) { }
         }
     }
-
-    }
 }
