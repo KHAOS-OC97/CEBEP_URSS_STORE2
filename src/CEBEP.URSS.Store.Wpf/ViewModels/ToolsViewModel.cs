@@ -209,15 +209,54 @@ public partial class ToolsViewModel : ObservableObject
         try
         {
             var items = await Task.Run(() => _toolsService.GetStartupItemsAsync());
-            var report = items.Count == 0 ? "Nenhum item encontrado." :
-                string.Join(Environment.NewLine, items.Take(60).Select(x => $"{(x.Enabled ? "[ATIVO]" : "[DESATIVADO]")} {x.Name}"));
+            if (items.Count == 0)
+            {
+                await _dialogService.ShowMessageAsync("Inicialização", "Nenhum item de inicialização do usuário foi encontrado.");
+                return;
+            }
+
+            var report = string.Join(Environment.NewLine, items.Take(60).Select(x =>
+                $"{(x.Enabled ? "[ATIVO]" : "[DESATIVADO]")} {x.Name}"));
             await _dialogService.ShowMessageAsync("Inicialização do usuário",
-                $"{items.Count} item(ns) encontrados. A lista é somente informativa nesta etapa:{Environment.NewLine}{Environment.NewLine}{report}");
-            StatusText = $"{items.Count} item(ns) de inicialização encontrados";
+                $"{items.Count} item(ns) encontrados:{Environment.NewLine}{Environment.NewLine}{report}");
+
+            var name = await _dialogService.ShowInputAsync("Gerenciar inicialização",
+                "Digite o nome exato de um item da lista para alterar o estado:");
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            var selected = items.FirstOrDefault(x => x.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (selected is null)
+            {
+                await _dialogService.ShowMessageAsync("Item não encontrado", "Use o nome exato exibido na lista.");
+                return;
+            }
+
+            var action = await _dialogService.ShowInputAsync("Estado do item",
+                "Digite HABILITAR para iniciar com o Windows ou DESABILITAR para impedir a inicialização:");
+            var normalized = action?.Trim();
+            if (string.Equals(normalized, "HABILITAR", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalized, "ENABLE", StringComparison.OrdinalIgnoreCase))
+            {
+                var changed = await Task.Run(() => _toolsService.ToggleStartupItemAsync(selected.Name, true));
+                StatusText = changed ? $"Inicialização habilitada: {selected.Name}" : "Não foi possível habilitar o item.";
+            }
+            else if (string.Equals(normalized, "DESABILITAR", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(normalized, "DISABLE", StringComparison.OrdinalIgnoreCase))
+            {
+                var confirmed = await _dialogService.ShowConfirmAsync("Desabilitar inicialização",
+                    $"O item {selected.Name} deixará de iniciar automaticamente. Continuar?", "Desabilitar", "Cancelar");
+                if (!confirmed) return;
+                var changed = await Task.Run(() => _toolsService.ToggleStartupItemAsync(selected.Name, false));
+                StatusText = changed ? $"Inicialização desabilitada: {selected.Name}" : "Não foi possível desabilitar o item.";
+            }
+            else
+            {
+                StatusText = "Operação cancelada: informe HABILITAR ou DESABILITAR.";
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to read startup entries");
+            _logger.LogError(ex, "Failed to manage startup entries");
             StatusText = $"Erro: {ex.Message}";
         }
         finally { IsBusy = false; }
@@ -262,24 +301,29 @@ public partial class ToolsViewModel : ObservableObject
         var id = await _dialogService.ShowInputAsync("Atualizar programa", "ID do programa (ex: VideoLAN.VLC):");
         if (!string.IsNullOrEmpty(id))
         {
+            var packageId = id.Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(packageId, @"^[A-Za-z0-9][A-Za-z0-9._-]{1,127}$"))
+            {
+                await _dialogService.ShowMessageAsync("ID inválido", "Use o ID do pacote exibido pelo winget (letras, números, ponto, hífen e sublinhado).");
+                return;
+            }
+
             var psi = new ProcessStartInfo
             {
                 FileName = "winget.exe",
+                Arguments = $"upgrade --id {packageId} -e --accept-source-agreements",
                 UseShellExecute = true
             };
-            psi.ArgumentList.Add("upgrade");
-            psi.ArgumentList.Add("--id");
-            psi.ArgumentList.Add(id.Trim());
-            psi.ArgumentList.Add("-e");
-            psi.ArgumentList.Add("--accept-source-agreements");
             Process.Start(psi);
         }
     }
 
     private async Task ReadTemperaturesAsync()
     {
-        await Task.Run(() => _toolsService.GetTemperaturesAsync()); // Consulta WMI fora da UI thread
-        StatusText = "Temperaturas abertas";
+        var temperatures = await Task.Run(() => _toolsService.GetTemperaturesAsync());
+        StatusText = "Leitura de temperaturas concluída";
+        await _dialogService.ShowMessageAsync("Temperaturas",
+            $"CPU: {temperatures.cpu}{Environment.NewLine}GPU: {temperatures.gpu}{Environment.NewLine}Discos: {temperatures.drives}");
     }
 
     private async Task FindDuplicatesAsync()
@@ -348,11 +392,18 @@ public partial class ToolsViewModel : ObservableObject
     private async Task InstallPopularAsync()
     {
         var apps = new[] { "Valve.Steam", "Discord.Discord", "7zip.7zip", "VideoLAN.VLC", "OBSProject.OBSStudio" };
+        var installed = new System.Collections.Generic.List<string>();
+        var failed = new System.Collections.Generic.List<string>();
         foreach (var app in apps)
         {
-            await Task.Run(() => _toolsService.InstallWingetPackageAsync(app));
+            StatusText = $"Instalando {app}...";
+            var success = await Task.Run(() => _toolsService.InstallWingetPackageAsync(app));
+            (success ? installed : failed).Add(app);
         }
-        StatusText = "Programas populares instalados";
+        StatusText = $"{installed.Count} instalado(s), {failed.Count} com falha";
+        if (failed.Count > 0)
+            await _dialogService.ShowMessageAsync("Instalação de aplicativos",
+                $"Concluídos: {string.Join(", ", installed)}{Environment.NewLine}Falharam: {string.Join(", ", failed)}");
     }
 
     private async Task SetGameModeAsync(bool enable)
