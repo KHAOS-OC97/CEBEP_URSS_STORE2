@@ -37,12 +37,7 @@
     </UserControl.Resources>
 
     <StackPanel x:Name="ContentPanel">
-            <StackPanel.Resources>
-                <Style TargetType="StackPanel">
-                    <Setter Property="Margin" Value="0,16,0,0" />
-                </Style>
-            </StackPanel.Resources>
-            
+
             <!-- Hero Section -->
             <Border Background="{DynamicResource AppAccentBrush}"
                     CornerRadius="12"
@@ -64,7 +59,7 @@
                                 <Setter Property="Margin" Value="0,12,0,0" />
                             </Style>
                         </StackPanel.Resources>
-                        <TextBlock Text="MAIS QUADROS, CAMARADA"
+                        <TextBlock Text="SEU PC. SUAS REGRAS."
                                    FontSize="36"
                                    FontWeight="Bold"
                                    Foreground="White"
@@ -105,57 +100,46 @@
                 </Grid>
             </Border>
 
-            <!-- Live Gauges -->
-            <Border Background="{DynamicResource AppAccentBrush}"
+            <!-- System usage gauges -->
+            <Border Background="{DynamicResource AppPanelBrush}"
                     CornerRadius="12"
-                    Padding="16"
+                    Padding="18"
                     Margin="0,0,16,16">
                 <StackPanel>
-                    <TextBlock Text="Gráficos" FontSize="22" Foreground="{DynamicResource AppTextBrush}" Margin="8,0,0,0" />
-
+                    <TextBlock Text="Uso do sistema"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppTextBrush}"
+                               Margin="0,0,0,12" />
                     <ItemsControl ItemsSource="{Binding Gauges}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <WrapPanel>
-                                    <WrapPanel.Resources>
-                                        <Style TargetType="Border">
-                                            <Setter Property="Margin" Value="16,0,0,0" />
-                                        </Style>
-                                    </WrapPanel.Resources>
-                                </WrapPanel>
+                                <WrapPanel />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Width="140" Height="140"
+                                <Border Width="205"
                                         Background="{DynamicResource AppPanel2Brush}"
-                                        CornerRadius="12"
-                                        Padding="16">
-                                    <Grid>
-                                        <Ellipse Stroke="{DynamicResource AppBorderBrush}"
-                                                 StrokeThickness="10" />
-                                        <Ellipse x:Name="ProgressRing"
-                                                 Stroke="{DynamicResource AppGoldBrush}"
-                                                 StrokeThickness="10"
-                                                 RenderTransformOrigin="0.5,0.5">
-                                            <Ellipse.RenderTransform>
-                                                <RotateTransform Angle="-90" />
-                                            </Ellipse.RenderTransform>
-                                        </Ellipse>
-                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                            <TextBlock Text="{Binding Value, Mode=OneWay, StringFormat='{}{0:N0}%'}"
-                                                       FontSize="26"
-                                                       FontWeight="Bold"
-                                                       Foreground="{DynamicResource AppTextBrush}"
-                                                       HorizontalAlignment="Center" />
-                                            <TextBlock Text="{Binding Label, Mode=OneWay}"
-                                                       FontSize="14"
-                                                       Foreground="{DynamicResource AppMutedBrush}"
-                                                       HorizontalAlignment="Center"
-                                                       TextWrapping="Wrap"
-                                                       TextAlignment="Center" />
-                                        </StackPanel>
-                                    </Grid>
+                                        CornerRadius="10"
+                                        Padding="14"
+                                        Margin="0,0,12,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Label}"
+                                                   FontSize="14"
+                                                   Foreground="{DynamicResource AppMutedBrush}" />
+                                        <TextBlock Text="{Binding Value, StringFormat='{}{0:N0}%'}"
+                                                   FontSize="25"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AppTextBrush}"
+                                                   Margin="0,4,0,8" />
+                                        <ProgressBar Height="7"
+                                                     Minimum="0"
+                                                     Maximum="100"
+                                                     Value="{Binding Value}"
+                                                     Foreground="{DynamicResource AppGoldBrush}"
+                                                     Background="{DynamicResource AppBorderBrush}" />
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -188,14 +172,23 @@
                                 Padding="18"
                                 Margin="0,0,16,16">
                             <StackPanel>
-                                <TextBlock Text="{Binding Title, Mode=OneWay}"
+                                <TextBlock Text="{Binding Letter}"
                                            FontSize="20"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource AppTextBrush}" />
-                                <TextBlock Text="{Binding TypeAndFormat, Mode=OneWay}"
-                                           FontSize="13"
+                                <TextBlock Text="{Binding Label}"
+                                           FontSize="14"
                                            Foreground="{DynamicResource AppGoldBrush}" />
-                                <TextBlock Text="{Binding Info, Mode=OneWay}"
+                                <TextBlock Text="{Binding Type}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppMutedBrush}" />
+                                <TextBlock Text="{Binding Format}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppMutedBrush}" />
+                                <TextBlock Text="{Binding AvailableFreeSpace, Converter={StaticResource BytesToStringConverter}, StringFormat='{}{0} livres'}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppMutedBrush}" />
+                                <TextBlock Text="{Binding TotalSize, Converter={StaticResource BytesToStringConverter}, StringFormat='Capacidade: {0}'}"
                                            FontSize="13"
                                            Foreground="{DynamicResource AppMutedBrush}" />
 
@@ -207,7 +200,7 @@
 
                                 <Button Content="Abrir disco"
                                         Command="{Binding DataContext.OpenDriveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding Path, Mode=OneWay}"
+                                        CommandParameter="{Binding Letter, Mode=OneWay}"
                                         Style="{StaticResource AccentButtonStyle}" />
                             </StackPanel>
                         </Border>
@@ -244,10 +237,19 @@
                                            FontSize="20"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource AppTextBrush}" />
-                                <TextBlock Text="{Binding KindAndVendor, Mode=OneWay}"
+                                <TextBlock Text="{Binding Vendor}"
                                            FontSize="13"
                                            Foreground="{DynamicResource AppGoldBrush}" />
-                                <TextBlock Text="{Binding StatusAndDriver, Mode=OneWay}"
+                                <TextBlock Text="{Binding Kind}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppMutedBrush}" />
+                                <TextBlock Text="{Binding DeviceStatus}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppMutedBrush}" />
+                                <TextBlock Text="{Binding DriverVersion}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppMutedBrush}" />
+                                <TextBlock Text="{Binding MemoryText}"
                                            FontSize="13"
                                            Foreground="{DynamicResource AppMutedBrush}" />
                             </StackPanel>
