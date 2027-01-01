@@ -15,15 +15,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\CEBEP.URSS.Store.UI\CEBEP.URSS.Store.UI.csproj" />
+    <ProjectReference Include="..\CEBEP.URSS.Store.Wpf\CEBEP.URSS.Store.Wpf.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="Package.appxmanifest">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Assets\*.png;Assets\*.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <Content Include="Assets\*.png" />
   </ItemGroup>
 </Project>
