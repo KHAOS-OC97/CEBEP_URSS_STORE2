@@ -1,125 +1,89 @@
-<# 
+<#
 .SYNOPSIS
-    Build completo do CEBEP URSS Store - instala dependências, compila e gera instalador
+  Compila e publica o CEBEP URSS Store para Windows x64.
 .DESCRIPTION
-    1. Verifica/instala .NET 9 SDK
-    2. Verifica/instala Windows App SDK 1.6+
-    3. Compila solution em Release x64
-    4. Gera MSIX bundle para instalação
-    5. Abre pasta com o instalador
+  Usa a pasta deste script como raiz do repositório. Gera uma publicação
+  self-contained em artifacts\CEBEP-URSS-Store-win-x64.
 #>
-
+[CmdletBinding()]
 param(
     [switch]$InstallDependencies,
-    [switch]$SkipBuild,
-    [switch]$OpenFolder
+    [switch]$Run,
+    [switch]$OpenFolder,
+    [switch]$FrameworkDependent
 )
 
 $ErrorActionPreference = "Stop"
-$ProjectDir = "C:\Users\Henry 7 OC\Documents\CEBEP-URSS-Store-Modern"
-$SolutionFile = "$ProjectDir\CEBEP.URSS.Store.sln"
-$ArtifactsDir = "$ProjectDir\artifacts"
+$ProjectRoot = $PSScriptRoot
+$Project = Join-Path $ProjectRoot "src\CEBEP.URSS.Store.Wpf\CEBEP.URSS.Store.Wpf.csproj"
+$Output = Join-Path $ProjectRoot "artifacts\CEBEP-URSS-Store-win-x64"
 
-Write-Host "╔══════════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
-Write-Host "║     CEBEP | URSS Store - Build Automatizado v1.10.0         ║" -ForegroundColor Cyan
-Write-Host "╚══════════════════════════════════════════════════════════════╝" -ForegroundColor Cyan
-
-# Função para verificar se comando existe
-function Test-Command($cmd) {
-    try { Get-Command $cmd -ErrorAction Stop; return $true } catch { return $false }
-}
-
-# 1. Verificar .NET 9 SDK
-Write-Host "`n[1/5] Verificando .NET 9 SDK..." -ForegroundColor Yellow
-if (-not (Test-Command "dotnet")) {
-    Write-Host "  .NET não encontrado. Instalando via winget..." -ForegroundColor Red
-    if ($InstallDependencies) {
-        winget install --id Microsoft.DotNet.SDK.9 -e --accept-source-agreements --accept-package-agreements
-    } else {
-        Write-Host "  Execute com -InstallDependencies para instalar automaticamente" -ForegroundColor Red
-        exit 1
-    }
-} else {
-    $ver = dotnet --version
-    Write-Host "  OK: $ver" -ForegroundColor Green
-}
-
-# 2. Verificar Windows App SDK Runtime
-Write-Host "`n[2/5] Verificando Windows App SDK 1.6+..." -ForegroundColor Yellow
-try {
-    $wasdk = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\WindowsAppSDK\1.6" -ErrorAction Stop
-    Write-Host "  OK: Windows App SDK 1.6 instalado" -ForegroundColor Green
-} catch {
-    Write-Host "  Windows App SDK não encontrado. Instalando..." -ForegroundColor Red
-    if ($InstallDependencies) {
-        winget install --id Microsoft.WindowsAppRuntime.1.6 -e --accept-source-agreements --accept-package-agreements
-    } else {
-        Write-Host "  Execute com -InstallDependencies para instalar automaticamente" -ForegroundColor Red
-        exit 1
+function Assert-LastExitCode([string]$Step) {
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Step falhou (código $LASTEXITCODE). Consulte os erros acima."
     }
 }
 
-# 3. Restaurar dependências
-if (-not $SkipBuild) {
-    Write-Host "`n[3/5] Restaurando dependências NuGet..." -ForegroundColor Yellow
-    cd $ProjectDir
-    dotnet restore $SolutionFile
-    Write-Host "  OK" -ForegroundColor Green
+Write-Host ""
+Write-Host "CEBEP | URSS Store - Build Windows x64" -ForegroundColor Cyan
+Write-Host "Repositório: $ProjectRoot" -ForegroundColor DarkGray
 
-    # 4. Build Release
-    Write-Host "`n[4/5] Compilando Release x64..." -ForegroundColor Yellow
-    dotnet build $SolutionFile -c Release -p:Platform=x64 --no-restore
-    Write-Host "  OK" -ForegroundColor Green
-
-    # 5. Gerar MSIX
-    Write-Host "`n[5/5] Gerando instalador MSIX..." -ForegroundColor Yellow
-    if (Test-Path $ArtifactsDir) { Remove-Item $ArtifactsDir -Recurse -Force }
-    New-Item -ItemType Directory -Path $ArtifactsDir | Out-Null
-
-    dotnet publish "$ProjectDir\src\CEBEP.URSS.Store.Installer\CEBEP.URSS.Store.Installer.wapproj" `
-        -c Release -r win10-x64 --self-contained true `
-        -p:Platform=x64 `
-        -p:AppxPackageDir="$ArtifactsDir\" `
-        -p:AppxBundle=Always `
-        -p:UapAppxPackageBuildMode=SideLoadOnly
-
-    Write-Host "  OK" -ForegroundColor Green
+if (-not (Test-Path $Project)) {
+    throw "Projeto WPF não encontrado: $Project"
 }
 
-# Resultado
-Write-Host "`n╔══════════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
-Write-Host "║                        BUILD CONCLUÍDO                        ║" -ForegroundColor Cyan
-Write-Host "╚══════════════════════════════════════════════════════════════╝" -ForegroundColor Cyan
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+    if (-not $InstallDependencies) {
+        throw "O .NET 8 SDK não foi encontrado. Instale-o ou execute com -InstallDependencies."
+    }
 
-$msixFiles = Get-ChildItem "$ArtifactsDir\*.msixbundle" -ErrorAction SilentlyContinue
-$appxFiles = Get-ChildItem "$ArtifactsDir\*.msix" -ErrorAction SilentlyContinue
-$appinstaller = Get-ChildItem "$ArtifactsDir\*.appinstaller" -ErrorAction SilentlyContinue
-
-if ($msixFiles.Count -gt 0) {
-    Write-Host "`n📦 Instalador MSIX Bundle:" -ForegroundColor Green
-    $msixFiles | ForEach-Object { Write-Host "  $($_.FullName)" }
-    Write-Host "`n→ Clique 2x no .msixbundle para instalar" -ForegroundColor Yellow
-}
-if ($appxFiles.Count -gt 0) {
-    Write-Host "`n📦 Instaladores MSIX individuais:" -ForegroundColor Green
-    $appxFiles | ForEach-Object { Write-Host "  $($_.FullName)" }
-}
-if ($appinstaller.Count -gt 0) {
-    Write-Host "`n📦 AppInstaller (para winget/auto-update):" -ForegroundColor Green
-    $appinstaller | ForEach-Object { Write-Host "  $($_.FullName)" }
+    winget install --id Microsoft.DotNet.SDK.8 -e --accept-source-agreements --accept-package-agreements
+    Assert-LastExitCode "Instalação do .NET 8 SDK"
 }
 
-# EXE direto (para debug)
-$exePath = "$ProjectDir\src\CEBEP.URSS.Store.UI\bin\x64\Release\net9.0-windows10.0.19041.0\win10-x64\CEBEP.URSS.Store.UI.exe"
-if (Test-Path $exePath) {
-    Write-Host "`n🚀 EXE direto (standalone):" -ForegroundColor Green
-    Write-Host "  $exePath"
-    Write-Host "`n→ Pode rodar direto (precisa Windows App SDK instalado)" -ForegroundColor Yellow
+$sdkList = dotnet --list-sdks
+Assert-LastExitCode "Verificação do .NET SDK"
+if (-not ($sdkList | Where-Object { $_ -match '^8\.' })) {
+    if (-not $InstallDependencies) {
+        throw "O projeto requer .NET 8 SDK. Execute com -InstallDependencies para instalar."
+    }
+
+    winget install --id Microsoft.DotNet.SDK.8 -e --accept-source-agreements --accept-package-agreements
+    Assert-LastExitCode "Instalação do .NET 8 SDK"
 }
 
-if ($OpenFolder -or $OpenFolder.IsPresent) {
-    Invoke-Item $ArtifactsDir
+if (Test-Path $Output) {
+    Remove-Item $Output -Recurse -Force
+}
+New-Item -ItemType Directory -Path $Output -Force | Out-Null
+
+$selfContained = if ($FrameworkDependent) { "false" } else { "true" }
+
+Write-Host "Restaurando e compilando..." -ForegroundColor Yellow
+$publishArgs = @(
+    "publish", $Project,
+    "--configuration", "Release",
+    "--runtime", "win-x64",
+    "--self-contained", $selfContained,
+    "-p:Platform=x64",
+    "-p:PublishSingleFile=false",
+    "-o", $Output
+)
+& dotnet @publishArgs
+Assert-LastExitCode "Publicação do CEBEP URSS Store"
+
+$exe = Join-Path $Output "CEBEP.URSS.Store.Wpf.exe"
+if (-not (Test-Path $exe)) {
+    throw "A publicação não gerou o executável esperado: $exe"
 }
 
-Write-Host "`nPressione qualquer tecla para sair..."
-$null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
+Write-Host ""
+Write-Host "Build concluído." -ForegroundColor Green
+Write-Host "Executável: $exe" -ForegroundColor Green
+
+if ($Run) {
+    Start-Process -FilePath $exe -WorkingDirectory $Output
+}
+if ($OpenFolder) {
+    Invoke-Item $Output
+}
