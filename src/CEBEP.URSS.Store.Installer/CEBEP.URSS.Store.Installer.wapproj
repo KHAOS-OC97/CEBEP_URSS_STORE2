@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.Windows.Sdk">
   <PropertyGroup>
-    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <Platforms>x64;ARM64</Platforms>
-    <WindowsSdkVersion>10.0.26100.0</WindowsSdkVersion>
+    <WindowsSdkVersion>10.0.22621.756</WindowsSdkVersion>
+    <WindowsSdkPackageVersion>10.0.22621.756</WindowsSdkPackageVersion>
     <PublishProfile>win10-$(Platform).pubxml</PublishProfile>
     <WindowsPackageType>MSIX</WindowsPackageType>
     <EnableMsixTooling>true</EnableMsixTooling>
