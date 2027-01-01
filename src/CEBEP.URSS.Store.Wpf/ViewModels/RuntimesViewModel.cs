@@ -155,16 +155,14 @@ public partial class RuntimesViewModel : ObservableObject
 
         if (!confirm) return;
 
-        IsBusy = true;
+        // InstallPackageAsync gerencia seu próprio IsBusy. Não marcar IsBusy aqui,
+        // senão cada instalação seria ignorada pelo guard da própria ação.
         foreach (var id in profile)
         {
             var pkg = CEBEP.URSS.Store.Core.Models.PackageCatalog.GetById(id);
             if (pkg != null)
-            {
                 await InstallPackageAsync(pkg);
-            }
         }
-        IsBusy = false;
     }
 
     internal async Task InstallPackageAsync(CEBEP.URSS.Store.Core.Models.Package package)
