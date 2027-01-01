@@ -108,7 +108,10 @@
                             Margin="0,0,16,16">
                         <StackPanel>
                             <TextBlock Text="{Binding Model, Mode=OneWay}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" />
-                            <TextBlock Text="{Binding Details, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" Margin="0,8,0,0" />
+                            <TextBlock Text="{Binding MediaType, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding Size, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" />
+                            <TextBlock Text="{Binding HealthPercent, Mode=OneWay, StringFormat='Saúde: {0}%'}" FontSize="13" Foreground="{DynamicResource AppGoldBrush}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding Temperature, Mode=OneWay, StringFormat='Temperatura: {0}°C (0 = indisponível)'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" />
                         </StackPanel>
                     </Border>
                 </DataTemplate>
@@ -141,8 +144,42 @@
                             Margin="0,0,16,16">
                         <StackPanel>
                             <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding MemoryText, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource AppGoldBrush}" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding CpuText, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding MemoryBytes, Mode=OneWay, StringFormat='Memória: {0:N0} bytes'}" FontSize="14" Foreground="{DynamicResource AppGoldBrush}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding CpuPercent, Mode=OneWay, StringFormat='CPU: {0:N1}% (amostra)'}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Top CPU processes -->
+        <TextBlock Text="Programas que mais usam CPU" FontSize="22" Foreground="{DynamicResource AppTextBrush}" Margin="0,16,0,0" />
+
+        <ItemsControl ItemsSource="{Binding TopCpuProcesses}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel>
+                        <WrapPanel.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="Margin" Value="0,0,16,16" />
+                            </Style>
+                        </WrapPanel.Resources>
+                    </WrapPanel>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Width="270"
+                            Background="{DynamicResource AppPanelBrush}"
+                            BorderBrush="{DynamicResource AppGoldBrush}"
+                            BorderThickness="1,0,0,0"
+                            CornerRadius="3,14,3,3"
+                            Padding="14"
+                            Margin="0,0,16,16">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AppTextBrush}" />
+                            <TextBlock Text="{Binding CpuPercent, StringFormat='CPU: {0:N1}%'}" FontSize="14" Foreground="{DynamicResource AppGoldBrush}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding MemoryBytes, StringFormat='Memória: {0:N0} bytes'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" Margin="0,3,0,0" />
                         </StackPanel>
                     </Border>
                 </DataTemplate>
@@ -176,7 +213,14 @@
         <Border Background="{DynamicResource AppPanelBrush}" CornerRadius="12" Padding="16" Margin="0,0,16,0" Visibility="{Binding PcSpecs, Mode=OneWay, Converter={StaticResource NotNullToVisibilityConverter}}">
             <StackPanel>
                 <TextBlock Text="Ficha do PC" FontSize="22" Foreground="{DynamicResource AppTextBrush}" />
-                <TextBlock Text="{Binding PcSpecs.Summary, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource AppMutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <TextBlock Text="{Binding PcSpecs.CpuName, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}" Margin="0,8,0,0" />
+                <TextBlock Text="{Binding PcSpecs.CpuCores, Mode=OneWay, StringFormat='Núcleos: {0}'}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" />
+                <TextBlock Text="{Binding PcSpecs.CpuThreads, Mode=OneWay, StringFormat='Threads: {0}'}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" />
+                <TextBlock Text="{Binding PcSpecs.TotalMemory, Mode=OneWay, StringFormat='Memória física: {0:N0} bytes'}" FontSize="13" Foreground="{DynamicResource AppMutedBrush}" />
+                <TextBlock Text="{Binding PcSpecs.GpuName, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource AppTextBrush}" Margin="0,6,0,0" />
+                <TextBlock Text="{Binding PcSpecs.GpuDriverVersion, Mode=OneWay, StringFormat='Driver GPU: {0}'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" />
+                <TextBlock Text="{Binding PcSpecs.Motherboard, Mode=OneWay, StringFormat='Placa-mãe: {0}'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" />
+                <TextBlock Text="{Binding PcSpecs.BiosVersion, Mode=OneWay, StringFormat='BIOS: {0}'}" FontSize="12" Foreground="{DynamicResource AppMutedBrush}" />
             </StackPanel>
         </Border>
     </StackPanel>
