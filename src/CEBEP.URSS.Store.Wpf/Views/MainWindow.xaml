@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:CEBEP.URSS.Store.Wpf"
         xmlns:vm="clr-namespace:CEBEP.URSS.Store.Wpf.ViewModels"
         xmlns:views="clr-namespace:CEBEP.URSS.Store.Wpf.Views"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="CEBEP | URSS Store"
         MinWidth="980"
@@ -13,7 +14,17 @@
         Width="1240"
         Height="780"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource AppBackgroundBrush}">
+        Background="{DynamicResource AppBackgroundBrush}"
+        WindowStyle="None"
+        ResizeMode="CanResize">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="38"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="8"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
         <ResourceDictionary>
@@ -119,31 +130,30 @@
                 </Grid.RowDefinitions>
 
                 <!-- Custom title bar -->
-                <Grid Grid.Row="0" Background="Transparent" Height="34">
+                <Grid Grid.Row="0" Background="{DynamicResource AppSidebarBrush}" Height="38">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Text="CEBEP | URSS Store"
-                               MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
                                FontSize="13"
                                Foreground="{DynamicResource AppTextBrush}"
                                Margin="12,8,0,0"
                                VerticalAlignment="Center" />
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,8,0">
-                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource TitleBarButtonStyle}"
                                 Click="Minimize_Click"
                                 ToolTip="Minimizar">
                             <TextBlock Text="⎯" FontSize="12" />
                         </Button>
-                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource TitleBarButtonStyle}"
                                 Click="Maximize_Click"
                                 ToolTip="Maximizar/Restaurar">
                             <TextBlock Text="☐" FontSize="12" />
                         </Button>
-                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource TitleBarButtonStyle}"
                                 Click="Close_Click"
                                 ToolTip="Fechar">
                             <TextBlock Text="✕" FontSize="12" />
