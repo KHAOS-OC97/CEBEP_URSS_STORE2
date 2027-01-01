@@ -37,8 +37,8 @@ public sealed class DialogService : IDialogService
         };
 
         var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-        var yesBtn = new Button { Content = confirmText, Padding = new Thickness(20, 5), Margin = new Thickness(0, 0, 10, 0), MinWidth = 80 };
-        var noBtn = new Button { Content = cancelText, Padding = new Thickness(20, 5), MinWidth = 80 };
+        var yesBtn = new Button { Content = confirmText, Padding = new Thickness(20, 5, 20, 5), Margin = new Thickness(0, 0, 10, 0), MinWidth = 80 };
+        var noBtn = new Button { Content = cancelText, Padding = new Thickness(20, 5, 20, 5), MinWidth = 80 };
 
         bool result = false;
         yesBtn.Click += (s, e) => { result = true; dialog.Close(); };
@@ -72,7 +72,7 @@ public sealed class DialogService : IDialogService
         };
 
         var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-        var okBtn = new Button { Content = closeText, Padding = new Thickness(20, 5), MinWidth = 80 };
+        var okBtn = new Button { Content = closeText, Padding = new Thickness(20, 5, 20, 5), MinWidth = 80 };
 
         bool result = false;
         okBtn.Click += (s, e) => { result = true; dialog.Close(); };
@@ -106,8 +106,8 @@ public sealed class DialogService : IDialogService
         var inputBox = new TextBox { ToolTip = placeholder, Margin = new Thickness(20, 10, 20, 0), MinWidth = 300 };
 
         var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-        var okBtn = new Button { Content = "OK", Padding = new Thickness(20, 5), Margin = new Thickness(0, 0, 10, 0), MinWidth = 80 };
-        var cancelBtn = new Button { Content = "Cancelar", Padding = new Thickness(20, 5), MinWidth = 80 };
+        var okBtn = new Button { Content = "OK", Padding = new Thickness(20, 5, 20, 5), Margin = new Thickness(0, 0, 10, 0), MinWidth = 80 };
+        var cancelBtn = new Button { Content = "Cancelar", Padding = new Thickness(20, 5, 20, 5), MinWidth = 80 };
 
         string? result = null;
         okBtn.Click += (s, e) => { result = inputBox.Text; dialog.Close(); };
