@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Microsoft.Extensions.DependencyInjection;
 using CEBEP.URSS.Store.Wpf.ViewModels;
+using CEBEP.URSS.Store.Wpf.Services;
 
 namespace CEBEP.URSS.Store.Wpf.Views;
 
