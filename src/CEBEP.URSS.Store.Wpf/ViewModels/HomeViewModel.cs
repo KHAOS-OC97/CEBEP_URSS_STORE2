@@ -23,6 +23,9 @@ public partial class HomeViewModel : ObservableObject
     private ObservableCollection<GpuInfo> _gpus = new();
 
     [ObservableProperty]
+    private ObservableCollection<HardwareGauge> _gauges = new();
+
+    [ObservableProperty]
     private double _cpuUsage;
 
     [ObservableProperty]
@@ -75,6 +78,13 @@ public partial class HomeViewModel : ObservableObject
             CpuUsage = usage.cpu;
             MemoryUsage = usage.memory;
             DiskUsage = usage.disk;
+
+            Gauges = new ObservableCollection<HardwareGauge>
+            {
+                new("CPU", usage.cpu),
+                new("Memória", usage.memory),
+                new("Disco", usage.disk)
+            };
         }
         catch (Exception ex)
         {
@@ -125,3 +135,4 @@ public partial class HomeViewModel : ObservableObject
         await LoadDataAsync();
     }
 }
+public sealed record HardwareGauge(string Label, double Value);
